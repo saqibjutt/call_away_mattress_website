@@ -51,6 +51,6 @@ pages keep working. See `docs/PLAN.md` for the phase 2 plan.
 
 ## Deployment
 
-`.github/workflows/deploy.yml` publishes the site to GitHub Pages on every push to `main`.
+`.github/workflows/deploy.yml` copies the site to the `gh-pages` branch on every push to `main`, and GitHub Pages serves that branch. If the site does not appear, check Settings > Pages: Source should be "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
 
 a
