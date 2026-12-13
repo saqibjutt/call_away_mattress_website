@@ -14,11 +14,15 @@
         </button>
         <a href="index.html" class="brand" aria-label="Call Away Mattress &amp; Furniture home"><img src="assets/img/brand/mark.png" alt="" width="64" height="34" class="brand-mark"><span><strong>Call Away</strong><small>Mattress &amp; Furniture</small></span></a>
         <nav id="main-nav" class="main-nav" aria-label="Main">
+          <div class="drawer-head"><span class="brand"><img src="assets/img/brand/mark.png" alt="" width="56" height="30" class="brand-mark"><span><strong>Call Away</strong><small>Mattress &amp; Furniture</small></span></span>
+            <button type="button" class="icon-btn drawer-close" aria-label="Close menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+          <form class="drawer-search" action="shop.html" role="search"><label class="sr-only" for="dq">Search products</label><input id="dq" name="q" type="search" placeholder="Search mattresses, beds…"></form>
           ${link('shop.html?type=mattress', 'Mattresses', 'mattress')}
           ${link('shop.html?type=bed', 'Beds &amp; Frames', 'bed')}
           ${link('shop.html', 'Shop all', 'shop')}
           ${link('sizes.html', 'Size guide', 'sizes')}
           ${link('index.html#visit', 'Visit us', 'visit')}
+          <div class="drawer-foot"><a href="track.html">Track your order</a><a href="cart.html">View cart</a><a href="tel:+18005550199" data-store-phone class="drawer-call">1-800-555-0199</a></div>
         </nav>
         <form class="search" action="shop.html" role="search">
           <label class="sr-only" for="q">Search products</label>
@@ -32,11 +36,18 @@
       </div>`;
     document.body.prepend(el);
     const toggle = el.querySelector('.menu-toggle');
-    toggle.addEventListener('click', () => {
-      const open = document.body.classList.toggle('nav-open');
+    const backdrop = document.createElement('div'); backdrop.className = 'nav-backdrop'; el.append(backdrop);
+    const setOpen = (open) => {
+      document.body.classList.toggle('nav-open', open);
       toggle.setAttribute('aria-expanded', open);
-    });
-    el.querySelectorAll('.main-nav a').forEach((a) => a.addEventListener('click', () => document.body.classList.remove('nav-open')));
+      if (open) el.querySelector('.drawer-close').focus({ preventScroll: true });
+    };
+    toggle.addEventListener('click', () => setOpen(!document.body.classList.contains('nav-open')));
+    el.querySelector('.drawer-close').addEventListener('click', () => { setOpen(false); toggle.focus(); });
+    backdrop.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setOpen(false); toggle.focus(); } });
+    window.addEventListener('resize', () => { if (window.innerWidth > 900) setOpen(false); });
+    el.querySelectorAll('.main-nav a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
   }
 
   function footer() {

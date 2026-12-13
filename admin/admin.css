@@ -317,3 +317,11 @@ body[data-view="pos"] .a-view { max-width: none; padding-bottom: 1rem; }
   .a-toolbar input[type=search] { flex: 1 1 100%; min-width: 0; }
   .a-toolbar select { flex: 1 1 auto; min-width: 0; }
 }
+.a-shade { display: none; }
+@media (max-width: 860px) {
+  .a-side { overflow-y: auto; overscroll-behavior: contain; }
+  .a-shade { display: block; position: fixed; inset: 0; background: rgba(11,24,48,.45); z-index: 55; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  body.a-nav-open .a-shade { opacity: 1; pointer-events: auto; }
+  body.a-nav-open { overflow: hidden; }
+  .a-menu { width: 44px; height: 44px; margin-left: -.4rem; }
+}

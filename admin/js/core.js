@@ -188,6 +188,9 @@ window.CAM = window.CAM || {};
         </div>
       </div>`;
     document.getElementById('a-logout').addEventListener('click', async () => { await A.sb.auth.signOut(); location.hash = ''; location.reload(); });
+    const shade = document.createElement('div'); shade.className = 'a-shade'; document.body.append(shade);
+    shade.addEventListener('click', () => document.body.classList.remove('a-nav-open'));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('a-nav-open'); });
     document.querySelector('.a-menu').addEventListener('click', () => document.body.classList.toggle('a-nav-open'));
     document.querySelectorAll('.a-side nav a').forEach((a) => a.addEventListener('click', () => document.body.classList.remove('a-nav-open')));
   }
