@@ -10,7 +10,7 @@ Plain HTML, CSS and JavaScript. No build step, no frameworks.
 - **Home**: hero, trust bar, shop by category, best sellers, firmness finder, Canadian size visual, reviews, showroom, FAQ, newsletter.
 - **Shop**: 18 products (10 mattresses, 8 beds) with filters for type, size, firmness, bed style, material, price and stock, plus sorting. Filters are saved in the URL.
 - **Product page**: all Canadian sizes (Twin, Twin XL, Double/Full, Queen, King, California King), feel, finish swatches, headboard, storage, foundation, add-ons, live CAD pricing, quantity, specs and related products.
-- **Cart**: quantities, remove, promo codes (`SLEEP10`, `WELCOME50`), free-delivery progress.
+- **Cart**: quantities, remove, promo codes (`SLEEP10`, `WELCOME50`), delivery estimate.
 - **Checkout**: shipping (all 13 provinces and territories, postal code checked against the province), delivery (standard, white glove, pickup, old mattress removal), payment UI (card, PayPal, Interac, financing), review, and order confirmation. Provincial GST/PST/HST/QST is calculated. **No real payment is taken.**
 - **Size guide** with inches and centimetres.
 

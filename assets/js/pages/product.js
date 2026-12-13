@@ -89,8 +89,8 @@
           <button class="btn btn-primary btn-lg" id="add" ${p.inStock ? '' : 'disabled'}>${p.inStock ? `Add to cart · ${CAM.money(unit * sel.qty)}` : 'Back in stock soon'}</button>
         </div>
         <div class="perks">
-          <div><b>${unit >= meta.shipping.freeThreshold ? 'Free delivery' : 'Fast delivery'}</b>${unit >= meta.shipping.freeThreshold ? 'Anywhere in Canada' : `Free over ${CAM.money(meta.shipping.freeThreshold)}`}</div>
-          <div><b>${p.trialNights ? p.trialNights + '-night trial' : '30-day returns'}</b>Risk free</div>
+          <div><b>Delivery across Canada</b>Standard ${CAM.money(meta.shipping.standardFee)}</div>
+          <div><b>Every Canadian size</b>Twin to Cal King</div>
           <div><b>${p.warrantyYears}-year warranty</b>Made to last</div>
         </div>
       </div>
@@ -100,18 +100,18 @@
         <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
         <button role="tab" aria-selected="false" data-tab="specs">Specifications</button>
         ${p.type === 'mattress' ? '<button role="tab" aria-selected="false" data-tab="layers">What\'s inside</button>' : ''}
-        <button role="tab" aria-selected="false" data-tab="delivery">Delivery &amp; returns</button>
+        <button role="tab" aria-selected="false" data-tab="delivery">Delivery</button>
       </div>
       <div data-panel="overview"><p style="max-width:760px">${CAM.esc(p.description)}</p><ul class="features">${p.features.map((f) => `<li>${CAM.esc(f)}</li>`).join('')}</ul></div>
       <div data-panel="specs" hidden><table class="spec"><tbody>${Object.entries(p.specs).map(([k, v]) => `<tr><th scope="row" style="width:220px">${CAM.esc(k)}</th><td>${CAM.esc(v)}</td></tr>`).join('')}
         <tr><th scope="row">Sizes</th><td>${p.sizes.map((s) => { const z = CAM.sizeById(s); return `${z.label} (${z.inches[0]} × ${z.inches[1]} in)`; }).join(', ')}</td></tr></tbody></table></div>
       ${p.type === 'mattress' ? `<div data-panel="layers" hidden>${layersHTML()}</div>` : ''}
       <div data-panel="delivery" hidden><ul class="features">
-        <li>Free standard delivery on orders over ${CAM.money(meta.shipping.freeThreshold)}, otherwise ${CAM.money(meta.shipping.standardFee)}</li>
+        <li>Standard delivery for ${CAM.money(meta.shipping.standardFee)} per order</li>
         <li>White glove delivery and setup for ${CAM.money(meta.shipping.whiteGlove)}</li>
         <li>Old mattress removal for ${CAM.money(meta.shipping.removal)}</li>
-        <li>Free pickup from our Toronto showroom</li>
-        <li>${p.trialNights ? `${p.trialNights}-night sleep trial, free returns after 30 nights` : '30-day returns on unassembled frames'}</li>
+        <li>Pickup from our Toronto showroom</li>
+        <li>${p.warrantyYears}-year warranty against manufacturing defects</li>
         <li>Delivered in 3 to 7 business days in most of Canada</li></ul></div>
     </div>`;
     const artKey = view + '|' + CAM.swatchFor(p, sel.options);

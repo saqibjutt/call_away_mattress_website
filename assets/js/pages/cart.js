@@ -8,7 +8,6 @@
         <div class="hero-cta" style="justify-content:center"><a href="shop.html?type=mattress" class="btn btn-primary">Shop mattresses</a><a href="shop.html?type=bed" class="btn btn-ghost">Shop beds</a></div></div>`;
       return;
     }
-    const left = Math.max(0, s.freeThreshold - (s.subtotal - s.discount));
     root.innerHTML = `
     <div class="cart-layout">
       <div class="card">
@@ -32,12 +31,10 @@
       </div>
       <aside class="card summary">
         <h3>Order summary</h3>
-        <div class="small">${left > 0 ? `You're <b>${CAM.money(left)}</b> away from free delivery` : '🎉 You qualify for <b>free standard delivery</b>'}</div>
-        <div class="progress"><i style="width:${Math.min(100, ((s.subtotal - s.discount) / s.freeThreshold) * 100)}%"></i></div>
         <div class="sum-row"><span>Subtotal</span><span>${CAM.money(s.subtotal)}</span></div>
         ${s.discount ? `<div class="sum-row"><span>Promo ${CAM.esc(s.promo.code)} <button class="link-btn small" id="promo-remove">remove</button></span><span class="neg">− ${CAM.money(s.discount)}</span></div>` : ''}
         ${s.promo && !s.discount ? `<div class="notice warn small">Code ${CAM.esc(s.promo.code)} needs a subtotal of ${CAM.money(s.promo.min)}. <button class="link-btn small" id="promo-remove">Remove</button></div>` : ''}
-        <div class="sum-row"><span>Delivery</span><span>${s.deliveryFee ? CAM.money(s.deliveryFee) : 'Free'}</span></div>
+        <div class="sum-row"><span>Standard delivery <span class="muted small">(change at checkout)</span></span><span>${CAM.money(s.deliveryFee)}</span></div>
         <div class="sum-row"><span>Tax</span><span class="muted">Calculated at checkout</span></div>
         <div class="sum-row total"><span>Estimated total</span><span>${CAM.money(s.subtotal - s.discount + s.deliveryFee)}</span></div>
         ${s.promo ? '' : `<form class="promo" id="promo-form"><label class="sr-only" for="promo">Promo code</label><input class="input" id="promo" placeholder="Promo code (try SLEEP10)"><button class="btn btn-ghost" style="padding:.6rem 1rem">Apply</button></form><div class="small" id="promo-msg" style="color:var(--err)"></div>`}

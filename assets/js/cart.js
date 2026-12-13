@@ -57,7 +57,7 @@
       if (lines.length) {
         if (delivery === 'pickup') deliveryFee = 0;
         else if (delivery === 'white-glove') deliveryFee = ship.whiteGlove;
-        else deliveryFee = subtotal - discount >= ship.freeThreshold ? 0 : ship.standardFee;
+        else deliveryFee = ship.standardFee;
         if (delivery !== 'pickup' && provinceCode && ship.remoteSurcharge[provinceCode]) deliveryFee += ship.remoteSurcharge[provinceCode];
         if (removal && delivery !== 'pickup') deliveryFee += ship.removal;
       }
@@ -68,7 +68,7 @@
       return {
         lines, subtotal, discount, promo, deliveryFee, taxes, tax,
         total: Math.round((taxable + tax) * 100) / 100,
-        freeThreshold: ship.freeThreshold, meta,
+        meta,
       };
     },
   };

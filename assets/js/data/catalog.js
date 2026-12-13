@@ -233,7 +233,6 @@ window.CAM_CATALOG = {
     }
   ],
   "shipping": {
-    "freeThreshold": 499,
     "standardFee": 79,
     "whiteGlove": 149,
     "removal": 59,
@@ -262,7 +261,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Cloud Nine Hybrid",
       "tagline": "Pocket coils under plush cooling foam",
-      "description": "The Cloud Nine Hybrid is a 13 inch hybrid mattress with a medium-firm feel (6/10). Pocket coils under plush cooling foam. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Cloud Nine Hybrid is a 13 inch hybrid mattress with a medium-firm feel (6/10). Pocket coils under plush cooling foam. Built for Canadian homes and delivered to your door.",
       "category": "Hybrid",
       "firmness": 6,
       "firmnessLabel": "Medium-firm",
@@ -285,7 +284,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium-firm (6/10)",
         "Construction": "Hybrid, Pocket coil, Gel memory foam",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -407,7 +405,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -416,7 +413,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Northern Rest Memory Foam",
       "tagline": "Deep, pressure-relieving hug",
-      "description": "The Northern Rest Memory Foam is a 12 inch memory foam mattress with a medium-soft feel (4/10). Deep, pressure-relieving hug. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Northern Rest Memory Foam is a 12 inch memory foam mattress with a medium-soft feel (4/10). Deep, pressure-relieving hug. Built for Canadian homes and delivered to your door.",
       "category": "Memory foam",
       "firmness": 4,
       "firmnessLabel": "Medium-soft",
@@ -438,7 +435,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium-soft (4/10)",
         "Construction": "Memory foam, Gel memory foam",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -538,7 +534,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -547,7 +542,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Maple Natural Latex",
       "tagline": "Responsive, natural and breathable",
-      "description": "The Maple Natural Latex is a 10 inch latex mattress with a medium-firm feel (7/10). Responsive, natural and breathable. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Maple Natural Latex is a 10 inch latex mattress with a medium-firm feel (7/10). Responsive, natural and breathable. Built for Canadian homes and delivered to your door.",
       "category": "Latex",
       "firmness": 7,
       "firmnessLabel": "Medium-firm",
@@ -569,7 +564,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium-firm (7/10)",
         "Construction": "Latex, Organic cotton",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -691,7 +685,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -700,7 +693,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "True North Firm",
       "tagline": "Strong, flat support for back and stomach sleepers",
-      "description": "The True North Firm is a 11 inch innerspring mattress with a firm feel (8/10). Strong, flat support for back and stomach sleepers. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The True North Firm is a 11 inch innerspring mattress with a firm feel (8/10). Strong, flat support for back and stomach sleepers. Built for Canadian homes and delivered to your door.",
       "category": "Innerspring",
       "firmness": 8,
       "firmnessLabel": "Firm",
@@ -722,7 +715,6 @@ window.CAM_CATALOG = {
         "Feel": "Firm (8/10)",
         "Construction": "Innerspring, Pocket coil",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -822,7 +814,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -831,7 +822,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Aurora Pillow Top",
       "tagline": "Hotel-style softness with coil support",
-      "description": "The Aurora Pillow Top is a 15 inch hybrid mattress with a soft feel (3/10). Hotel-style softness with coil support. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Aurora Pillow Top is a 15 inch hybrid mattress with a soft feel (3/10). Hotel-style softness with coil support. Built for Canadian homes and delivered to your door.",
       "category": "Hybrid",
       "firmness": 3,
       "firmnessLabel": "Soft",
@@ -854,7 +845,6 @@ window.CAM_CATALOG = {
         "Feel": "Soft (3/10)",
         "Construction": "Hybrid, Pocket coil, Pillow top",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -954,7 +944,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -963,7 +952,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "FrostCool Gel",
       "tagline": "For hot sleepers who want a cooler night",
-      "description": "The FrostCool Gel is a 12 inch memory foam mattress with a medium feel (5/10). For hot sleepers who want a cooler night. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The FrostCool Gel is a 12 inch memory foam mattress with a medium feel (5/10). For hot sleepers who want a cooler night. Built for Canadian homes and delivered to your door.",
       "category": "Memory foam",
       "firmness": 5,
       "firmnessLabel": "Medium",
@@ -985,7 +974,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium (5/10)",
         "Construction": "Gel memory foam, Memory foam",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -1085,7 +1073,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -1094,7 +1081,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Little Dreamer Kids",
       "tagline": "Supportive, reversible mattress for growing kids",
-      "description": "The Little Dreamer Kids is a 8 inch kids mattress with a medium-firm feel (6/10). Supportive, reversible mattress for growing kids. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Little Dreamer Kids is a 8 inch kids mattress with a medium-firm feel (6/10). Supportive, reversible mattress for growing kids. Built for Canadian homes and delivered to your door.",
       "category": "Kids",
       "firmness": 6,
       "firmnessLabel": "Medium-firm",
@@ -1117,7 +1104,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium-firm (6/10)",
         "Construction": "Memory foam, Pocket coil, Hybrid",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -1208,7 +1194,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -1217,7 +1202,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Harbour Hybrid Plus",
       "tagline": "Zoned coils and latex for all-night relief",
-      "description": "The Harbour Hybrid Plus is a 14 inch hybrid mattress with a medium-firm feel (6/10). Zoned coils and latex for all-night relief. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Harbour Hybrid Plus is a 14 inch hybrid mattress with a medium-firm feel (6/10). Zoned coils and latex for all-night relief. Built for Canadian homes and delivered to your door.",
       "category": "Hybrid",
       "firmness": 6,
       "firmnessLabel": "Medium-firm",
@@ -1240,7 +1225,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium-firm (6/10)",
         "Construction": "Hybrid, Latex, Pocket coil",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -1340,7 +1324,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -1349,7 +1332,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Essential Foam",
       "tagline": "Smart, simple comfort at an easy price",
-      "description": "The Essential Foam is a 10 inch memory foam mattress with a medium-firm feel (6/10). Smart, simple comfort at an easy price. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Essential Foam is a 10 inch memory foam mattress with a medium-firm feel (6/10). Smart, simple comfort at an easy price. Built for Canadian homes and delivered to your door.",
       "category": "Memory foam",
       "firmness": 6,
       "firmnessLabel": "Medium-firm",
@@ -1370,7 +1353,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium-firm (6/10)",
         "Construction": "Memory foam",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -1470,7 +1452,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -1479,7 +1460,7 @@ window.CAM_CATALOG = {
       "type": "mattress",
       "name": "Lakeview Euro Top",
       "tagline": "Plush feel, sturdy coil core",
-      "description": "The Lakeview Euro Top is a 14 inch innerspring mattress with a medium-soft feel (4/10). Plush feel, sturdy coil core. Built for Canadian homes and delivered to your door, with a 100-night sleep trial.",
+      "description": "The Lakeview Euro Top is a 14 inch innerspring mattress with a medium-soft feel (4/10). Plush feel, sturdy coil core. Built for Canadian homes and delivered to your door.",
       "category": "Innerspring",
       "firmness": 4,
       "firmnessLabel": "Medium-soft",
@@ -1501,7 +1482,6 @@ window.CAM_CATALOG = {
         "Feel": "Medium-soft (4/10)",
         "Construction": "Innerspring, Pillow top",
         "Cover": "Removable, breathable knit",
-        "Trial": "100 nights",
         "Warranty": "10 years, made for Canada",
         "Ships": "Compressed in a box or white glove"
       },
@@ -1601,7 +1581,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": 100,
       "warrantyYears": 10,
       "images": []
     },
@@ -1755,7 +1734,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     },
@@ -1938,7 +1916,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     },
@@ -2093,7 +2070,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     },
@@ -2225,7 +2201,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     },
@@ -2349,7 +2324,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     },
@@ -2463,7 +2437,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     },
@@ -2617,7 +2590,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": true,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     },
@@ -2778,7 +2750,6 @@ window.CAM_CATALOG = {
         }
       ],
       "inStock": false,
-      "trialNights": null,
       "warrantyYears": 5,
       "images": []
     }

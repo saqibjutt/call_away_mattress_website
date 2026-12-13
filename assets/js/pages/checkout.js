@@ -81,13 +81,13 @@
   function stepDelivery(s) {
     const ship = meta.shipping;
     const remote = ship.remoteSurcharge[data.province];
-    const std = s.subtotal - s.discount >= ship.freeThreshold ? 'Free' : CAM.money(ship.standardFee);
+    const std = CAM.money(ship.standardFee);
     const radio = (name, v, title, desc, price) => `<label class="radio-card"><input type="radio" name="${name}" value="${v}" ${data[name] === v ? 'checked' : ''}><span class="rc-body"><b>${title}</b><p>${desc}</p></span>${price ? `<span class="rc-price">${price}</span>` : ''}</label>`;
     return `<h2>Delivery</h2>
       ${remote ? `<div class="notice warn">A remote delivery surcharge of ${CAM.money(remote)} applies in ${meta.provinces.find((p) => p.code === data.province).name}.</div>` : ''}
       ${radio('delivery', 'standard', 'Standard delivery', 'Curbside or to your door in 3 to 7 business days.', std)}
       ${radio('delivery', 'white-glove', 'White glove delivery', 'Carried to your room, set up, packaging taken away.', CAM.money(ship.whiteGlove))}
-      ${radio('delivery', 'pickup', 'Pick up in store', '123 Sleepwell Avenue, Toronto. Ready in 2 business days.', 'Free')}
+      ${radio('delivery', 'pickup', 'Pick up in store', '123 Sleepwell Avenue, Toronto. Ready in 2 business days.', 'No delivery fee')}
       <label class="check" style="margin:.4rem 0 1rem" ${data.delivery === 'pickup' ? 'hidden' : ''}><input type="checkbox" id="removal" ${data.removal ? 'checked' : ''}> Remove my old mattress (${CAM.money(ship.removal)})</label>
       <div class="field" ${data.delivery === 'pickup' ? 'hidden' : ''}><label for="window">Preferred delivery time</label><select id="window" name="window">
         ${[['any', 'Any time'], ['morning', 'Morning, 8 am to 12 pm'], ['afternoon', 'Afternoon, 12 pm to 5 pm'], ['evening', 'Evening, 5 pm to 9 pm'], ['weekend', 'Weekend']].map(([v, l]) => `<option value="${v}" ${data.window === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -113,7 +113,7 @@
       <div class="review-block"><div><h4>${data.delivery === 'pickup' ? 'Billing address' : 'Ship to'}</h4><p>${CAM.esc(data.address)}${data.apt ? ', ' + CAM.esc(data.apt) : ''}<br>${CAM.esc(data.city)}, ${prov.code} ${CAM.esc(data.postal.toUpperCase())}<br>Canada</p></div><button class="link-btn small" data-goto="1">Edit</button></div>
       <div class="review-block"><div><h4>Delivery</h4><p>${dl}${data.removal && data.delivery !== 'pickup' ? ' + old mattress removal' : ''}${data.delivery !== 'pickup' && data.window !== 'any' ? `<br><span class="muted small">Preferred: ${{ morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', weekend: 'Weekend' }[data.window]}</span>` : ''}</p></div><button class="link-btn small" data-goto="2">Edit</button></div>
       <div class="review-block"><div><h4>Payment</h4><p>${pay}</p></div><button class="link-btn small" data-goto="2">Edit</button></div>
-      <label class="check" data-f="terms" style="margin-top:1rem"><input type="checkbox" id="terms" ${data.terms ? 'checked' : ''}> I agree to the terms of sale and the 100-night trial policy.</label>
+      <label class="check" data-f="terms" style="margin-top:1rem"><input type="checkbox" id="terms" ${data.terms ? 'checked' : ''}> I agree to the terms of sale.</label>
       <div class="field" data-f="terms" style="margin:0"><span class="error">Please accept the terms to place your order.</span></div>
       <div class="step-actions"><button class="link-btn" data-back>← Back</button><button class="btn btn-primary btn-lg" data-place>Place order · ${CAM.money(s.total)}</button></div>`;
   }
@@ -126,7 +126,7 @@
       <div style="height:.6rem"></div>
       <div class="sum-row"><span>Subtotal</span><span>${CAM.money(s.subtotal)}</span></div>
       ${s.discount ? `<div class="sum-row"><span>Promo ${CAM.esc(s.promo.code)}</span><span class="neg">− ${CAM.money(s.discount)}</span></div>` : ''}
-      <div class="sum-row"><span>Delivery</span><span>${s.deliveryFee ? CAM.money(s.deliveryFee) : 'Free'}</span></div>
+      <div class="sum-row"><span>Delivery</span><span>${data.delivery === 'pickup' ? 'Pickup' : CAM.money(s.deliveryFee)}</span></div>
       ${s.taxes.map((t) => `<div class="sum-row"><span>${t.label}</span><span>${CAM.money(t.amount)}</span></div>`).join('')}
       <div class="sum-row total"><span>Total (CAD)</span><span>${CAM.money(s.total)}</span></div>
       <p class="small muted" style="margin:.8rem 0 0">Taxes are based on ${meta.provinces.find((p) => p.code === data.province).name}.</p></aside>`;
@@ -216,7 +216,7 @@
       <p><b>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Estimated delivery'}:</b> ${eta.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
       <div style="text-align:left;margin-top:1.5rem">
         ${o.items.map((i) => `<div class="sum-row"><span>${i.qty} × ${CAM.esc(i.name)} (${CAM.sizeById(i.sizeId).label})</span><span>${CAM.money(i.total)}</span></div>`).join('')}
-        <div class="sum-row"><span>Delivery</span><span>${o.totals.delivery ? CAM.money(o.totals.delivery) : 'Free'}</span></div>
+        <div class="sum-row"><span>Delivery</span><span>${o.delivery.method === 'pickup' ? 'Pickup' : CAM.money(o.totals.delivery)}</span></div>
         ${o.totals.discount ? `<div class="sum-row"><span>Discount</span><span class="neg">− ${CAM.money(o.totals.discount)}</span></div>` : ''}
         ${o.totals.taxes.map((t) => `<div class="sum-row"><span>${t.label}</span><span>${CAM.money(t.amount)}</span></div>`).join('')}
         <div class="sum-row total"><span>Total paid (CAD)</span><span>${CAM.money(o.totals.total)}</span></div>

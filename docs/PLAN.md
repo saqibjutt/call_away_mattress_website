@@ -19,7 +19,7 @@ swaps the local data file and browser storage for a real API, payments and an ad
 | Home | `index.html` | Hero, trust bar, shop by category, featured products, firmness finder, Canadian size guide, reviews, store contact |
 | Shop | `shop.html` | Catalog of mattresses and beds with filters (type, size, firmness, material, bed style, price, in stock) and sorting; filters are kept in the URL so links can be shared |
 | Product | `product.html?id=…` | Gallery, rating, size selector with dimensions, product options (firmness, finish, headboard, storage, add-ons), live CAD price, quantity, add to cart, specs, related products |
-| Cart | `cart.html` | Line items, quantity, remove, promo code, free-shipping progress, estimated totals |
+| Cart | `cart.html` | Line items, quantity, remove, promo code, estimated totals |
 | Checkout | `checkout.html` | Step 1 contact and shipping address, step 2 delivery and payment, step 3 review, then confirmation with order number |
 | Size guide | `sizes.html` | Canadian mattress sizes, dimensions in inches and cm, room fit tips |
 
@@ -32,7 +32,7 @@ Shared header (logo, navigation, search, cart badge) and footer are rendered by
 - Currency: CAD, formatted with `Intl.NumberFormat('en-CA')`.
 - Provinces and territories: all 13, with sales tax per province (GST, PST, HST, QST).
 - Postal code validation: `A1A 1A1` format.
-- Free delivery over $499, otherwise a flat delivery fee; white glove delivery and old mattress removal as options.
+- Flat standard delivery fee (placeholder, $79), with white glove delivery, old mattress removal and showroom pickup as options. No free delivery and no sleep trial.
 
 ## 4. Design system
 
@@ -57,7 +57,7 @@ Product   { id, type: 'mattress' | 'bed', name, tagline, description,
             colors{ base, accent, trim }, prices{ sizeId: CAD }, compareAt{ sizeId: CAD },
             options[ { id, label, type: 'choice' | 'swatch' | 'toggle',
                        choices[ { id, label, price, swatch? } ] } ],
-            inStock, trialNights, warrantyYears, images[] }
+            inStock, warrantyYears, images[] }
 CartItem  { key, productId, sizeId, options{ optionId: choiceId }, qty }
 Order     { number, createdAt, customer{}, shipping{}, delivery, payment{ method, last4 },
             items[], totals{ subtotal, discount, delivery, tax, total } }
