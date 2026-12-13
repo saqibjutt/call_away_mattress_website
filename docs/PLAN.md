@@ -14,6 +14,7 @@ is secured, and the path to Laravel + MySQL later.
 | 2 | Point of sale inside the admin (in-store sales, deposits, split payments, receipts, stock) | Done |
 | 3 | Order tracking, product reviews, delivery scheduling, sales reports | Done (run `supabase/update_phase3.sql` if you ran setup before) |
 | 3a | Payment settings: test / production mode, checkout methods, provider keys, simulated test payments | Done |
+| 3c | Sales and offers: percent or dollars off chosen products, categories or everything, by size, with start/end dates and a badge | Done |
 | 3b | Real online payments and order emails | Needs your Stripe/Moneris and email accounts (section 8) |
 | 4 | Move to Laravel + MySQL on our own hosting | Later (section 8) |
 

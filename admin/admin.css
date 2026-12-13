@@ -283,3 +283,6 @@ body[data-view="pos"] .a-view { max-width: none; padding-bottom: 1rem; }
   .route .stop { border-bottom: 1px solid #999; padding: 10px 0; page-break-inside: avoid; }
   .route .sign { margin-top: 14px; }
 }
+.pos-sale { color: #b4432c; font-weight: 600; }
+.sl-list { max-height: 190px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: .4rem .7rem; }
+.sl-list label[hidden] { display: none; }

@@ -105,6 +105,75 @@
     view.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => edit(promos.find((p) => p.code === tr.dataset.id))));
   });
 
+  /* ================= SALES & OFFERS ================= */
+  A.route('sales', async (view) => {
+    const ref = await A.ref(true);
+    const [sales, products] = await Promise.all([
+      A.q(A.sb.from('sales').select('*').order('created_at', { ascending: false })),
+      A.q(A.sb.from('products').select('id,name,category_id,type').order('name')),
+    ]);
+    const cats = ref.categories; const sizes = ref.sizes.filter((z) => z.active !== false);
+    const toLocal = (d) => { if (!d) return ''; const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    const now = Date.now();
+    const state = (x) => (!x.active ? ['Off', 'muted'] : x.starts_at && new Date(x.starts_at) > now ? ['Scheduled', 'info'] : x.ends_at && new Date(x.ends_at) <= now ? ['Ended', 'muted'] : ['Running', 'ok']);
+    const off = (x) => (x.discount_type === 'percent' ? `${+x.value}% off` : `${A.money(x.value)} off`);
+    const scope = (x) => {
+      const list = (ids, src) => ids.map((id) => (src.find((r) => r.id === id) || {}).name || id);
+      const what = x.applies_to === 'all' ? 'Every product' : x.applies_to === 'categories' ? list(x.category_ids, cats).join(', ') : list(x.product_ids, products).join(', ');
+      const sz = x.size_ids.length ? ` · ${list(x.size_ids, sizes.map((z) => ({ id: z.id, name: z.label }))).join(', ')} only` : '';
+      return A.esc(what || 'Nothing selected') + A.esc(sz);
+    };
+    view.innerHTML = `<div class="a-toolbar"><p class="muted small" style="margin:0">Sale prices show on the website with the old price crossed out, and apply in the cart, at checkout and in the POS. If two sales cover the same item, the lower price wins. Promo codes still apply on top.</p><span class="spacer"></span><button class="btn btn-primary btn-sm" id="sl-new">+ New sale</button></div>
+      <div class="a-card flush"><table class="a-table"><thead><tr><th>Sale</th><th>Discount</th><th>Applies to</th><th>Dates</th><th>Status</th></tr></thead><tbody>
+      ${sales.map((x) => { const [t, tone] = state(x); return `<tr class="click" data-id="${x.id}"><td><b>${A.esc(x.name)}</b>${x.badge ? `<div class="muted small">Badge: ${A.esc(x.badge)}</div>` : ''}</td><td>${off(x)}</td><td class="small">${scope(x)}</td>
+        <td class="small">${x.starts_at ? `from ${A.date(x.starts_at)}` : 'Now'}${x.ends_at ? `<br>until ${A.date(x.ends_at)}` : '<br>No end date'}</td><td><span class="a-pill a-pill-${tone}">${t}</span></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted center">No sales yet. Create one to put products on sale.</td></tr>'}
+      </tbody></table></div>`;
+    const checks = (name, items, on) => `<div class="a-checks sl-list" data-list="${name}">${items.map(([id, label]) => `<label class="a-check"><input type="checkbox" value="${A.esc(id)}" ${on.includes(id) ? 'checked' : ''}> ${A.esc(label)}</label>`).join('')}</div>`;
+    const edit = (x) => {
+      const isNew = !x;
+      x = x || { name: '', badge: '', discount_type: 'percent', value: 10, applies_to: 'products', product_ids: [], category_ids: [], size_ids: [], starts_at: null, ends_at: null, active: true };
+      const m = A.modal(isNew ? 'New sale' : `Edit ${x.name}`, `<form class="a-form" id="slf">
+        ${A.field('name', 'Sale name', x.name, { attrs: 'required maxlength="80" placeholder="e.g. Boxing Week Sale"', hint: 'Shown on the product page.' })}
+        ${A.field('badge', 'Badge on product photo', x.badge, { attrs: 'maxlength="30" placeholder="e.g. 20% off"', hint: 'Optional. Replaces the normal badge while the sale runs.' })}
+        ${A.field('discount_type', 'Discount', x.discount_type, { options: [['percent', 'Percent off'], ['amount', 'Dollars off each item']] })}
+        ${A.field('value', 'Amount', x.value, { type: 'number', attrs: 'min="0.01" step="0.01" required', hint: 'For example 20 for 20% off, or 150 for $150 off.' })}
+        ${A.field('applies_to', 'Put on sale', x.applies_to, { options: [['products', 'Chosen products'], ['categories', 'Whole categories'], ['all', 'Every product']], span: 2 })}
+        <div class="a-field span-2" data-scope="products"><label>Products</label><input type="search" placeholder="Filter products" id="sl-pq" style="margin-bottom:.4rem">${checks('products', products.map((p) => [p.id, p.name]), x.product_ids)}</div>
+        <div class="a-field span-2" data-scope="categories"><label>Categories</label>${checks('categories', cats.map((c) => [c.id, c.name]), x.category_ids)}</div>
+        <div class="a-field span-2"><label>Sizes</label>${checks('sizes', sizes.map((z) => [z.id, z.label]), x.size_ids)}<small>Leave all unticked to include every size.</small></div>
+        ${A.field('starts_at', 'Starts', toLocal(x.starts_at), { type: 'datetime-local', hint: 'Blank = starts now' })}
+        ${A.field('ends_at', 'Ends', toLocal(x.ends_at), { type: 'datetime-local', hint: 'Blank = runs until you turn it off' })}
+        ${A.field('active', 'Sale is on', x.active, { type: 'checkbox', span: 2 })}
+        <div class="a-actions span-2">${!isNew ? '<button type="button" class="btn btn-ghost danger" id="sl-del">Delete</button>' : ''}<button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-dark">Save sale</button></div></form>`, { wide: true });
+      const f = m.el.querySelector('#slf');
+      const sync = () => { const v = f.applies_to.value; f.querySelectorAll('[data-scope]').forEach((d) => { d.hidden = d.dataset.scope !== v; }); };
+      f.applies_to.addEventListener('change', sync); sync();
+      m.el.querySelector('#sl-pq').addEventListener('input', (e) => { const q = e.target.value.toLowerCase(); f.querySelectorAll('[data-list=products] label').forEach((l) => { l.hidden = !l.textContent.toLowerCase().includes(q); }); });
+      const picked = (name) => [...f.querySelectorAll(`[data-list=${name}] input:checked`)].map((i) => i.value);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = A.formData(f);
+        const row = { name: d.name.trim(), badge: (d.badge || '').trim() || null, discount_type: d.discount_type, value: d.value, applies_to: d.applies_to,
+          product_ids: d.applies_to === 'products' ? picked('products') : [], category_ids: d.applies_to === 'categories' ? picked('categories') : [], size_ids: picked('sizes'),
+          starts_at: d.starts_at ? new Date(d.starts_at).toISOString() : null, ends_at: d.ends_at ? new Date(d.ends_at).toISOString() : null, active: d.active };
+        if (row.discount_type === 'percent' && row.value > 90) { A.toast('Percent off can be at most 90.', 'error'); return; }
+        if (row.applies_to === 'products' && !row.product_ids.length) { A.toast('Tick at least one product.', 'error'); return; }
+        if (row.applies_to === 'categories' && !row.category_ids.length) { A.toast('Tick at least one category.', 'error'); return; }
+        if (row.starts_at && row.ends_at && row.ends_at <= row.starts_at) { A.toast('The end must be after the start.', 'error'); return; }
+        const ok = await A.run(() => (isNew ? A.q(A.sb.from('sales').insert(row)) : A.q(A.sb.from('sales').update(row).eq('id', x.id))), 'Sale saved. The website updates within a minute.');
+        if (ok !== undefined) { m.close(); A.go('#/sales'); }
+      });
+      const del = m.el.querySelector('#sl-del');
+      if (del) del.addEventListener('click', async () => {
+        if (!(await A.confirm(`Delete ${x.name}?`, 'Prices go back to normal. Orders already placed keep their sale price.', { okLabel: 'Delete sale', danger: true }))) return;
+        const ok = await A.run(() => A.q(A.sb.from('sales').delete().eq('id', x.id)), 'Sale deleted');
+        if (ok !== undefined) { m.close(); A.go('#/sales'); }
+      });
+    };
+    view.querySelector('#sl-new').addEventListener('click', () => edit(null));
+    view.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => edit(sales.find((x) => x.id === tr.dataset.id))));
+  });
+
   /* ================= WEBSITE CONTENT ================= */
   A.route('content', async (view) => {
     const ref = await A.ref(true);

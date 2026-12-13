@@ -53,12 +53,13 @@
     const unit = CAM.priceFor(p, sel.size, sel.options);
     const was = p.compareAt[sel.size] ? p.compareAt[sel.size] + (unit - p.prices[sel.size]) : null;
     const saving = was ? was - unit : 0;
+    const onSale = !!(p.sale && (p.saleSizes || []).includes(sel.size));
     const soldOut = p.soldOut || [];
     const canBuy = p.inStock && !soldOut.includes(sel.size);
     root.innerHTML = `
     <div class="pdp">
       <div class="gallery">
-        <div class="gallery-main" style="--tint:${p.colors.trim}">${p.badge ? `<span class="badge">${CAM.esc(p.badge)}</span>` : ''}${art()}</div>
+        <div class="gallery-main" style="--tint:${p.colors.trim}">${p.badge ? `<span class="badge${p.sale && p.sale.badge ? ' badge-sale' : ''}">${CAM.esc(p.badge)}</span>` : ''}${art()}</div>
         <div class="gallery-thumbs">
           ${['main', 'plain'].map((v) => `<button data-view="${v}" aria-pressed="${view === v}" aria-label="${v} view">${v === 'main' ? CAM.productArt(p, { finish: CAM.swatchFor(p, sel.options), cutaway: true }) : CAM.productArt(p, { finish: CAM.swatchFor(p, sel.options), cutaway: false })}</button>`).join('')}
           ${p.images && p.images.length ? '' : '<div class="gallery-thumbs-info" style="grid-column:span 2;align-self:center;font-size:.8rem;color:var(--muted)">Illustrations shown. Product photos coming soon.</div>'}
@@ -70,6 +71,7 @@
         <p class="muted" style="margin:0">${CAM.esc(p.tagline)}</p>
         <div class="rating" style="margin-top:.5rem">${CAM.stars(p.rating)} <span>${p.rating} · <a href="#reviews">${p.reviewCount.toLocaleString('en-CA')} review${p.reviewCount === 1 ? '' : 's'}</a></span></div>
         <div class="pdp-price"><span class="now">${CAM.money(unit)}</span>${was ? `<s>${CAM.money(was)}</s><span class="save">Save ${CAM.money(saving)}</span>` : ''}</div>
+        ${onSale ? `<div class="sale-note"><b>${CAM.esc(p.sale.name)}</b>${p.sale.endsAt ? ` · ends ${new Date(p.sale.endsAt).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })}` : ''}</div>` : ''}
         <p class="small muted" style="margin-top:-.6rem">${size.label} · ${size.inches[0]} × ${size.inches[1]} in (${size.cm[0]} × ${size.cm[1]} cm) · or 12 payments of ${CAM.money(unit / 12)}</p>
 
         ${p.type === 'mattress' ? `<div class="firm-meter"><div class="opt-title" style="margin-bottom:.2rem">Firmness <span>${p.firmnessLabel} · ${p.firmness}/10</span></div>

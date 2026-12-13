@@ -55,7 +55,7 @@
         && (!q || `${p.name} ${p.category || ''} ${p.variants.map((v) => `${v.sku} ${v.barcode || ''}`).join(' ')}`.toLowerCase().includes(q)));
       view.querySelector('#pos-grid').innerHTML = list.map((p) => {
         const stock = p.variants.reduce((n, v) => n + v.stock_qty, 0);
-        const from = Math.min(...p.variants.map((v) => +v.price));
+        const from = Math.min(...p.variants.map((v) => +(v.sale_price ?? v.price)));
         return `<button class="pos-item" data-p="${A.esc(p.id)}">${A.thumb(p)}<b>${A.esc(p.name)}</b><span class="muted small">${A.esc(p.category || A.label(p.type))}</span>
           <span class="pos-item-foot"><span>from ${A.money(from)}</span><span class="stock ${stock <= 0 ? 'out' : ''}">${stock} in stock</span></span></button>`;
       }).join('') || '<p class="muted">No products match.</p>';
@@ -84,12 +84,12 @@
       const m = A.modal(p.name, '<div id="pk"></div>', { wide: true });
       const box = m.el.querySelector('#pk');
       const draw = () => {
-        const unit = +v.price + optionPrice(p.options, chosen);
+        const unit = +(v.sale_price ?? v.price) + optionPrice(p.options, chosen);
         box.innerHTML = `<div class="pos-pick">
           <div class="pos-pick-art">${A.thumb(p)}</div>
           <div>
             <div class="a-label">Size</div>
-            <div class="pos-sizes">${p.variants.map((x) => `<button type="button" data-v="${x.variant_id}" class="${x === v ? 'on' : ''}"><b>${A.esc(x.size_label)}</b><span>${A.money(x.price)}</span><span class="stock ${x.stock_qty <= 0 ? 'out' : x.is_low ? 'low' : ''}">${x.stock_qty} in stock</span></button>`).join('')}</div>
+            <div class="pos-sizes">${p.variants.map((x) => `<button type="button" data-v="${x.variant_id}" class="${x === v ? 'on' : ''}"><b>${A.esc(x.size_label)}</b><span>${x.sale_price != null ? `<s class="muted">${A.money(x.price)}</s> <b class="pos-sale">${A.money(x.sale_price)}</b>` : A.money(x.price)}</span><span class="stock ${x.stock_qty <= 0 ? 'out' : x.is_low ? 'low' : ''}">${x.stock_qty} in stock</span></button>`).join('')}</div>
             ${p.options.map((o) => `<div class="a-label">${A.esc(o.label)}</div><div class="pos-opts">${o.choices.map((c) => `<button type="button" data-o="${A.esc(o.id)}" data-c="${A.esc(c.id)}" class="${chosen[o.id] === c.id ? 'on' : ''}">${c.swatch ? `<i style="background:${A.esc(c.swatch)}"></i>` : ''}${A.esc(c.label)}${+c.price ? ` <small>${c.price > 0 ? '+' : '−'}${A.money(Math.abs(c.price))}</small>` : ''}</button>`).join('')}</div>`).join('')}
             <div class="pos-pick-foot">
               <div class="qty"><button type="button" data-q="-1">−</button><span>${qty}</span><button type="button" data-q="1">+</button></div>
@@ -111,7 +111,7 @@
       const found = sale.lines.find((l) => l.key === key && l.unitOverride == null && !l.discount);
       if (found) found.qty += qty;
       else sale.lines.push({ key, variantId: v.variant_id, productId: v.product_id, name: v.product_name, size: v.size_label, sku: v.sku,
-        options: chosen, optionsText: optionText(opts, chosen), basePrice: +v.price + optionPrice(opts, chosen), unitOverride: null, discount: 0, qty });
+        options: chosen, optionsText: optionText(opts, chosen), basePrice: +(v.sale_price ?? v.price) + optionPrice(opts, chosen), saleName: v.sale_name || null, unitOverride: null, discount: 0, qty });
       save(); drawCart();
     }
 
@@ -147,7 +147,7 @@
             : `<div class="pos-cust-find"><input type="search" id="cust-q" placeholder="Find customer (name, phone, email)" autocomplete="off"><button class="btn btn-ghost btn-sm" id="cust-new">New</button><div class="pos-cust-res" id="cust-res" hidden></div></div><div class="muted small">Walk-in sale unless you pick a customer.</div>`}
         </div>
         <div class="pos-lines">${t.lines.length ? t.lines.map((l, i) => `<div class="pos-line" data-i="${i}">
-            <div class="pos-line-main"><b>${A.esc(l.name)}</b> <span class="muted">${A.esc(l.size)}</span>${l.optionsText.map((x) => `<div class="muted small">${A.esc(x)}</div>`).join('')}
+            <div class="pos-line-main"><b>${A.esc(l.name)}</b> <span class="muted">${A.esc(l.size)}</span>${l.optionsText.map((x) => `<div class="muted small">${A.esc(x)}</div>`).join('')}${l.saleName && l.unitOverride == null ? `<div class="small pos-sale">On sale: ${A.esc(l.saleName)}</div>` : ''}
               <div class="pos-line-edit"><label>Price <input type="number" step="0.01" min="0" data-f="unit" value="${l.unit}"></label><label>Disc. <input type="number" step="0.01" min="0" data-f="discount" value="${+l.discount || ''}" placeholder="0"></label></div></div>
             <div class="pos-line-side"><div class="qty sm"><button data-q="-1">−</button><span>${l.qty}</span><button data-q="1">+</button></div><b>${A.money(l.total)}</b><button class="link-btn small" data-rm>Remove</button></div>
           </div>`).join('') : '<div class="pos-empty">Tap a product to add it to the sale.</div>'}</div>

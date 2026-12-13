@@ -83,7 +83,7 @@
       .map((c) => `<span class="dot" style="background:${c.swatch}" title="${CAM.esc(c.label)}"></span>`).join('');
     return `<article class="card product-card">
       <a href="product.html?id=${p.id}" class="card-media" aria-label="${CAM.esc(p.name)}" style="--tint:${p.colors.trim}">
-        ${p.badge ? `<span class="badge">${CAM.esc(p.badge)}</span>` : ''}
+        ${p.badge ? `<span class="badge${p.sale && p.sale.badge ? ' badge-sale' : ''}">${CAM.esc(p.badge)}</span>` : (p.sale ? '<span class="badge badge-sale">Sale</span>' : '')}
         ${CAM.productArt(p, { cutaway: true })}
       </a>
       <div class="card-body">

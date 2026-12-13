@@ -155,6 +155,7 @@ window.CAM = window.CAM || {};
     ['products', 'Products', 'M3 14h18v4H3zM5 14v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3', 'admin'],
     ['categories', 'Categories', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'admin'],
     ['reviews', 'Reviews', 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'admin'],
+    ['sales', 'Sales & offers', 'M19 5L5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4', 'admin'],
     ['promos', 'Promo codes', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01', 'admin'],
     ['content', 'Website content', 'M4 5h16M4 10h16M4 15h10M4 20h7', 'admin'],
     ['settings', 'Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 12l2-1-2-4-2 1-2-2V4h-4v2L9 8 7 7 5 11l2 1v2l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4-2-1z', 'admin'],

@@ -12,6 +12,7 @@ catalog = json.loads((ROOT / 'assets/js/data/catalog.json').read_text())
 schema = (ROOT / 'supabase/tools/schema.sql').read_text()
 phase3 = (ROOT / 'supabase/tools/phase3.sql').read_text()
 payments = (ROOT / 'supabase/tools/payments.sql').read_text()
+sales = (ROOT / 'supabase/tools/sales.sql').read_text()
 
 
 def q(v):
@@ -44,7 +45,7 @@ SIZE_CODES = {'twin': 'T', 'twin-xl': 'TXL', 'double': 'D', 'queen': 'Q', 'king'
 # Opening stock per size (placeholder counts; change them in Admin > Inventory).
 OPENING_STOCK = {'twin': 5, 'twin-xl': 4, 'double': 6, 'queen': 10, 'king': 6, 'cal-king': 3}
 
-out = [schema, phase3, payments, '\n-- ---------------------------------------------------------------------',
+out = [schema, phase3, payments, sales, '\n-- ---------------------------------------------------------------------',
        '-- 8. SEED DATA (current website content; only inserted if missing)',
        '-- ---------------------------------------------------------------------\n']
 
@@ -207,4 +208,7 @@ _po = schema.split('-- >>> place_order')[1].split('-- <<< place_order')[0]
     '-- Run this once in the Supabase SQL editor if you already ran setup.sql before. Safe to run again.\n\n'
     + payments.replace("notify pgrst, 'reload schema';", '') + '\n-- Website checkout, now with the payment step.\n' + _po
     + "\ngrant execute on function public.place_order(jsonb) to anon, authenticated;\nnotify pgrst, 'reload schema';\n")
+(ROOT / 'supabase/update_sales.sql').write_text(
+    '-- Call Away Mattress: Sales and offers update (sale prices on products, categories or the whole store).\n'
+    '-- Run this once in the Supabase SQL editor if you already ran setup.sql before. Safe to run again.\n\n' + sales)
 print('wrote supabase/setup.sql', len('\n'.join(out)), 'bytes')

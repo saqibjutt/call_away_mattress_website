@@ -369,6 +369,8 @@ create trigger payments_changed after insert or update or delete on public.payme
 -- 3. VIEWS (run with the caller's permissions, so RLS still applies)
 -- ---------------------------------------------------------------------
 
+-- Rebuilt here so re-running this file works after the sales update added columns.
+drop view if exists public.inventory_view;
 create or replace view public.inventory_view with (security_invoker = true) as
 select v.id as variant_id, v.sku, v.barcode, v.product_id, p.name as product_name, p.type as product_type,
        p.category_id, c.name as category_name, v.size_id, s.label as size_label, s.sort_order as size_sort,
