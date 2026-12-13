@@ -110,7 +110,7 @@
     if (state.category) title = `${state.category} ${state.type === 'bed' ? 'beds' : 'products'}`;
     if (state.q) title = `Results for “${state.q}”`;
     $('shop-title').textContent = title; $('crumb').textContent = title; $('shop-sub').textContent = sub;
-    document.title = `${title} | Call Away Mattress`;
+    document.title = `${title} | Call Away Mattress & Furniture`;
 
     const results = all.filter((p) => matches(p, state)).sort(sortFn);
     $('result-count').textContent = `${results.length} product${results.length === 1 ? '' : 's'}`;

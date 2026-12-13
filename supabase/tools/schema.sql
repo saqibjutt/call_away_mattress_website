@@ -1,5 +1,5 @@
 -- =====================================================================
---  Call Away Mattress: Supabase backend (schema, security, functions)
+--  Call Away Mattress & Furniture Inc.: Supabase backend (schema, security, functions)
 --
 --  HOW TO RUN
 --    Supabase dashboard > SQL Editor > New query > paste this whole file > Run.

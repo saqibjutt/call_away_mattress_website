@@ -112,5 +112,5 @@
     return c.swatch;
   };
 
-  CAM.logoSVG = `<svg viewBox="0 0 40 40" aria-hidden="true" width="36" height="36"><rect width="40" height="40" rx="10" fill="#1d2b4f"/><path d="M25 9a11 11 0 1 0 6 18A9 9 0 0 1 25 9z" fill="#f7f3ec"/><circle cx="29" cy="12" r="1.6" fill="#d9694f"/><circle cx="33" cy="18" r="1" fill="#d9694f"/><rect x="8" y="29" width="24" height="4" rx="2" fill="#d9694f"/></svg>`;
+  CAM.logoSVG = `<svg viewBox="0 0 40 40" aria-hidden="true" width="36" height="36"><rect width="40" height="40" rx="10" fill="#0b2a55"/><path d="M25 9a11 11 0 1 0 6 18A9 9 0 0 1 25 9z" fill="#f7f3ec"/><circle cx="29" cy="12" r="1.6" fill="#d9694f"/><circle cx="33" cy="18" r="1" fill="#d9694f"/><rect x="8" y="29" width="24" height="4" rx="2" fill="#d9694f"/></svg>`;
 })(window.CAM);

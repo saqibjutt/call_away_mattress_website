@@ -2,6 +2,8 @@
    CAM.receipt.print(order, { store, footer, format: 'letter' | 'thermal', cashGiven })
    `order` is the shape returned by _order_json (number, createdAt, items, totals, payments, ...). */
 (function (CAM) {
+  const BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/receipt\.js.*$/, '');
+  const LOGO = BASE + 'img/brand/logo.png';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = (n) => (+n || 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
   const neg = (n) => `−${money(Math.abs(+n || 0))}`;
@@ -36,7 +38,7 @@
     const items = o.items || [];
     const payments = (o.payments || []).filter((p) => +p.amount);
     const hasDisc = items.some((i) => +i.discount);
-    const logo = CAM.logoSVG ? CAM.logoSVG.replace(/width="\d+" height="\d+"/, 'width="40" height="40"') : '';
+    const logo = `<img class="rc-logo" src="${LOGO}" alt="Call Away Mattress">`;
 
     const itemRows = items.map((i) => {
       const unit = +i.unit || (+i.total + (+i.discount || 0)) / (+i.qty || 1);
@@ -79,7 +81,7 @@
       ${o.isTest || o.is_test ? '<div class="rc-flag">Test order · no money was charged</div>' : ''}
       ${['cancelled'].includes(o.status) ? '<div class="rc-flag">This order was cancelled</div>' : ''}
       <header class="rc-head">
-        <div class="rc-brand">${logo}<div><div class="rc-store">${esc(st.name || 'Call Away Mattress')}</div>
+        <div class="rc-brand">${logo}<div><div class="rc-store">${esc(st.legalName || st.name || 'Call Away Mattress & Furniture Inc.')}</div>
           <div class="rc-sub">${[esc(addrLine), esc(cityLine)].filter(Boolean).join(thermal ? '<br>' : ', ')}</div>
           <div class="rc-sub">${[st.phone, st.email].filter(Boolean).map(esc).join(' · ')}</div></div></div>
         <div class="rc-doc"><div class="rc-title">${title}</div>
@@ -125,7 +127,9 @@
     document.body.classList.add('rc-printing');
     const done = () => { document.body.classList.remove('rc-printing'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
-    setTimeout(() => window.print(), 50);
+    const img = area.querySelector('img');
+    const go = () => setTimeout(() => window.print(), 30);
+    if (img && !img.complete) { img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); } else go();
   }
 
   CAM.receipt = { html, print };

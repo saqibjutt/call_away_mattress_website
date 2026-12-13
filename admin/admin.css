@@ -89,7 +89,7 @@ body.admin { background: #f4f1ea; font-size: 15px; }
 /* Pills and stock */
 .a-pill { display: inline-block; padding: .18rem .6rem; border-radius: 999px; font-size: .74rem; font-weight: 600; white-space: nowrap; }
 .a-pill-ok { background: #e1f0e8; color: #24694a; } .a-pill-warn { background: #fbecd4; color: #8a560d; }
-.a-pill-info { background: #e4eaf6; color: #2c3d68; } .a-pill-navy { background: var(--navy); color: #fff; } .a-pill-muted { background: #eeebe5; color: #6b7080; }
+.a-pill-info { background: #e4eaf6; color: #1d4277; } .a-pill-navy { background: var(--navy); color: #fff; } .a-pill-muted { background: #eeebe5; color: #6b7080; }
 .stock { display: inline-block; min-width: 2.2em; text-align: center; padding: .1rem .45rem; border-radius: 6px; background: #e1f0e8; color: #24694a; font-weight: 700; font-size: .85rem; }
 .stock.low { background: #fbecd4; color: #8a560d; } .stock.out { background: #f6dcda; color: var(--err); }
 
@@ -103,7 +103,7 @@ body.admin { background: #f4f1ea; font-size: 15px; }
 .a-label { display: block; margin: .9rem 0 .4rem; }
 .a-field input, .a-field select, .a-field textarea, .a-card > textarea, .a-inline input, .a-inline select {
   padding: .6rem .75rem; border: 1px solid #ddd5c7; border-radius: 9px; font: inherit; font-size: .92rem; background: #fff; width: 100%; transition: border-color .15s, box-shadow .15s; }
-.a-field input:focus, .a-field select:focus, .a-field textarea:focus, .a-card > textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(29,43,79,.12); }
+.a-field input:focus, .a-field select:focus, .a-field textarea:focus, .a-card > textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(11,42,85,.12); }
 .a-field input[type=color] { padding: 2px; height: 40px; }
 .a-field input[readonly] { background: #f6f3ee; color: var(--muted); }
 .a-field small, .a-check small { color: var(--muted); font-size: .76rem; display: block; }
@@ -286,3 +286,6 @@ body[data-view="pos"] .a-view { max-width: none; padding-bottom: 1rem; }
 .pos-sale { color: #b4432c; font-weight: 600; }
 .sl-list { max-height: 190px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: .4rem .7rem; }
 .sl-list label[hidden] { display: none; }
+.a-brand-logo { flex-direction: column; align-items: flex-start; gap: .35rem; }
+.a-brand-logo img { width: 150px; height: auto; display: block; }
+.a-brand.dark.a-brand-logo { align-items: center; } .a-brand.dark.a-brand-logo img { width: 170px; }

@@ -252,7 +252,8 @@
     const tabs = {
       store() {
         body.innerHTML = `<form class="a-card" id="sf"><h3>Store details</h3><div class="a-form">
-          ${A.field('name', 'Store name', st.name)}${A.field('showroomName', 'Showroom name', st.showroomName)}
+          ${A.field('name', 'Store name', st.name)}${A.field('legalName', 'Legal business name', st.legalName, { hint: 'Used on receipts and the copyright line.' })}
+          ${A.field('showroomName', 'Showroom name', st.showroomName, { span: 2 })}
           ${A.field('tagline', 'Footer tagline', st.tagline, { span: 2 })}
           ${A.field('phone', 'Phone', st.phone)}${A.field('email', 'Email', st.email, { type: 'email' })}
           ${A.field('address', 'Street address', st.address, { span: 2 })}

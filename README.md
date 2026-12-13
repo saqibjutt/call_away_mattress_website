@@ -23,6 +23,7 @@ All products, prices, stock, content, orders and customers live in Supabase.
   Then create your user in Authentication > Users and run
   `update public.profiles set role = 'admin' where email = 'you@example.com';`
 - **Already ran it before Phase 3?** Run [`supabase/update_phase3.sql`](supabase/update_phase3.sql) once (order tracking, reviews, deliveries, reports).
+- **Store name update:** run [`supabase/update_branding.sql`](supabase/update_branding.sql) once to set the name to Call Away Mattress & Furniture Inc.
 - **Already ran it before the sales update?** Run [`supabase/update_sales.sql`](supabase/update_sales.sql) once (Admin → Sales & offers).
 - **Already ran it before the payments update?** Run [`supabase/update_payments.sql`](supabase/update_payments.sql) once (Settings → Payments, test mode).
 - **Admin and POS:** `/admin/` (for example https://saqibjutt.github.io/call_away_mattress_website/admin/).

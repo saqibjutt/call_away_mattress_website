@@ -292,7 +292,7 @@
     let o;
     try { o = await CAM.api.getOrder(number); } catch { root.innerHTML = `<div class="empty card"><h2>Order not found</h2><a class="btn btn-primary" href="index.html">Back home</a></div>`; return; }
     document.getElementById('co-title').textContent = 'Order confirmed';
-    document.title = 'Order confirmed | Call Away Mattress';
+    document.title = 'Order confirmed | Call Away Mattress & Furniture';
     const prov = meta.provinces.find((p) => p.code === o.shipping.province);
     const eta = new Date(o.createdAt); eta.setDate(eta.getDate() + (o.delivery.method === 'pickup' ? 2 : 5));
     root.innerHTML = `<div class="card confirm" style="max-width:820px;margin:0 auto">

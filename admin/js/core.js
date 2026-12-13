@@ -1,4 +1,4 @@
-/* Call Away Mattress admin: shared core (Supabase client, auth, router, UI helpers). */
+/* Call Away Mattress & Furniture admin: shared core (Supabase client, auth, router, UI helpers). */
 window.CAM = window.CAM || {};
 (function (CAM) {
   const cfg = CAM.config;
@@ -174,7 +174,7 @@ window.CAM = window.CAM || {};
     document.body.innerHTML = `
       <div class="a-app">
         <aside class="a-side">
-          <a class="a-brand" href="#/dashboard">${CAM.logoSVG || ''}<span><strong>Call Away</strong><small>Admin</small></span></a>
+          <a class="a-brand a-brand-logo" href="#/dashboard"><img src="../assets/img/brand/logo-white.png" alt="Call Away Mattress &amp; Furniture" width="150" height="83"><small>Admin &amp; POS</small></a>
           <nav>${NAV.filter((n) => n[3] === 'staff' || A.isAdmin()).map(([k, label, d]) => `<a href="#/${k}" data-nav="${k}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${label}</a>`).join('')}</nav>
           <div class="a-side-foot"><a href="../index.html" target="_blank" rel="noopener">View website ↗</a></div>
         </aside>
@@ -220,7 +220,7 @@ window.CAM = window.CAM || {};
     document.body.innerHTML = `
       <div class="a-login">
         <form class="a-card a-login-card" id="login">
-          <div class="a-brand dark">${CAM.logoSVG || ''}<span><strong>Call Away</strong><small>Admin & POS</small></span></div>
+          <div class="a-brand dark a-brand-logo"><img src="../assets/img/brand/logo.png" alt="Call Away Mattress &amp; Furniture" width="170" height="94"><small>Admin &amp; POS</small></div>
           <h2>Sign in</h2>
           ${message ? `<div class="a-note">${message}</div>` : ''}
           ${A.field('email', 'Email', '', { type: 'email', attrs: 'required autocomplete="username"' })}

@@ -12,7 +12,7 @@
         <button class="icon-btn menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">
           <svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
-        <a href="index.html" class="brand" aria-label="Call Away Mattress home">${CAM.logoSVG}<span><strong>Call Away</strong><small>Mattress &amp; Beds</small></span></a>
+        <a href="index.html" class="brand" aria-label="Call Away Mattress &amp; Furniture home"><img src="assets/img/brand/mark.png" alt="" width="64" height="34" class="brand-mark"><span><strong>Call Away</strong><small>Mattress &amp; Furniture</small></span></a>
         <nav id="main-nav" class="main-nav" aria-label="Main">
           ${link('shop.html?type=mattress', 'Mattresses', 'mattress')}
           ${link('shop.html?type=bed', 'Beds &amp; Frames', 'bed')}
@@ -45,14 +45,14 @@
     el.innerHTML = `
       <div class="container footer-grid">
         <div>
-          <a href="index.html" class="brand brand-light">${CAM.logoSVG}<span><strong>Call Away</strong><small>Mattress &amp; Beds</small></span></a>
+          <a href="index.html" class="brand-logo" aria-label="Call Away Mattress &amp; Furniture home"><img src="assets/img/brand/logo-white.png" alt="Call Away Mattress" width="200" height="110"></a>
           <p class="muted" data-store="tagline">Better sleep, one call away. Canadian-sized mattresses and beds, delivered to your door.</p>
         </div>
         <div><h4>Shop</h4><a href="shop.html?type=mattress">Mattresses</a><a href="shop.html?type=bed">Beds &amp; frames</a><a href="shop.html?type=bed&style=Adjustable">Adjustable bases</a><a href="shop.html?category=Kids">Kids</a></div>
         <div><h4>Help</h4><a href="track.html">Track your order</a><a href="sizes.html">Mattress size guide</a><a href="index.html#faq">Delivery</a><a href="index.html#faq">Warranty</a><a href="index.html#visit">Visit the showroom</a></div>
         <div id="contact"><h4>Contact</h4><a href="tel:+18005550199" data-store-phone>1-800-555-0199</a><a href="mailto:hello@callawaymattress.ca" data-store-email>hello@callawaymattress.ca</a><span class="muted" data-store="hours">Mon to Sat, 10 am to 8 pm<br>Sun, 11 am to 6 pm</span></div>
       </div>
-      <div class="container footer-base"><span>© ${new Date().getFullYear()} Call Away Mattress. All prices in CAD.</span><span data-store="footerNote">Demo storefront. No real payments are taken.</span></div>`;
+      <div class="container footer-base"><span>© ${new Date().getFullYear()} <span data-store="legalName">Call Away Mattress &amp; Furniture Inc.</span> All prices in CAD.</span><span data-store="footerNote">Demo storefront. No real payments are taken.</span></div>`;
     document.body.append(el);
   }
 

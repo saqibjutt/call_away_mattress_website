@@ -8,7 +8,7 @@
   }
   const meta = await CAM.api.getCatalogMeta();
   document.body.dataset.page = p.type;
-  document.title = `${p.name} | Call Away Mattress`;
+  document.title = `${p.name} | Call Away Mattress & Furniture`;
   const typeLabel = p.type === 'bed' ? 'Beds & frames' : 'Mattresses';
   document.getElementById('crumbs').innerHTML = `<a href="index.html">Home</a> / <a href="shop.html?type=${p.type}">${typeLabel}</a> / <span>${CAM.esc(p.name)}</span>`;
 
@@ -159,7 +159,7 @@
           <div class="rv-head">${CAM.stars(r.rating)}${r.verified ? '<span class="chip chip-soft">Verified buyer</span>' : ''}</div>
           ${r.title ? `<h3>${CAM.esc(r.title)}</h3>` : ''}<p>${CAM.esc(r.body)}</p>
           <cite>${CAM.esc(r.name)}${r.location ? ` · ${CAM.esc(r.location)}` : ''} · ${new Date(r.createdAt).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' })}</cite>
-          ${r.reply ? `<div class="rv-reply"><b>Call Away Mattress replied:</b> ${CAM.esc(r.reply)}</div>` : ''}</article>`).join('')}</div>
+          ${r.reply ? `<div class="rv-reply"><b>Call Away replied:</b> ${CAM.esc(r.reply)}</div>` : ''}</article>`).join('')}</div>
       </div>
       <form class="card rv-form" id="rv-form" hidden>
         <h3>Review the ${CAM.esc(p.name)}</h3>

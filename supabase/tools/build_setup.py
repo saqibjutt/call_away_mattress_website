@@ -117,13 +117,14 @@ out.append('insert into public.promo_codes (code, type, value, label, min_subtot
 ship = {k: v for k, v in catalog['shipping'].items() if k != 'remoteSurcharge'}
 settings = [
     ('store', True, 'Store name, contact details, showroom address and hours', {
-        'name': 'Call Away Mattress',
+        'name': 'Call Away Mattress & Furniture',
+        'legalName': 'Call Away Mattress & Furniture Inc.',
         'tagline': 'Better sleep, one call away. Canadian-sized mattresses and beds, delivered to your door.',
         'phone': '1-800-555-0199',
         'email': 'hello@callawaymattress.ca',
         'address': '123 Sleepwell Avenue, Unit 4',
         'city': 'Toronto', 'province': 'ON', 'postal': 'M5V 1A1',
-        'showroomName': 'Call Away Mattress Showroom',
+        'showroomName': 'Call Away Mattress & Furniture Showroom',
         'hours': 'Mon to Sat, 10 am to 8 pm · Sun, 11 am to 6 pm',
         'taxProvince': 'ON',
         'timezone': 'America/Toronto',
@@ -179,7 +180,7 @@ settings = [
     }),
     ('pos', False, 'Point of sale options (staff only)', {
         'paymentMethods': ['cash', 'debit', 'credit', 'e-transfer', 'financing', 'gift-card'],
-        'receiptFooter': 'Thank you for shopping at Call Away Mattress. Keep this receipt for your warranty.',
+        'receiptFooter': 'Thank you for shopping at Call Away Mattress & Furniture. Keep this receipt for your warranty.',
         'maxDiscountPercentStaff': 15,
     }),
 ]
@@ -211,4 +212,13 @@ _po = schema.split('-- >>> place_order')[1].split('-- <<< place_order')[0]
 (ROOT / 'supabase/update_sales.sql').write_text(
     '-- Call Away Mattress: Sales and offers update (sale prices on products, categories or the whole store).\n'
     '-- Run this once in the Supabase SQL editor if you already ran setup.sql before. Safe to run again.\n\n' + sales)
+(ROOT / 'supabase/update_branding.sql').write_text("""-- Call Away Mattress & Furniture Inc.: store name update. Safe to run again.
+-- Sets the store name and legal name used on the website, receipts and admin.
+update public.site_settings
+   set value = value || '{"name": "Call Away Mattress & Furniture", "legalName": "Call Away Mattress & Furniture Inc.", "showroomName": "Call Away Mattress & Furniture Showroom"}'::jsonb
+ where key = 'store';
+update public.site_settings
+   set value = jsonb_set(value, '{receiptFooter}', to_jsonb('Thank you for shopping at Call Away Mattress & Furniture. Keep this receipt for your warranty.'::text))
+ where key = 'pos' and coalesce(value ->> 'receiptFooter', '') in ('', 'Thank you for shopping at Call Away Mattress. Keep this receipt for your warranty.');
+""")
 print('wrote supabase/setup.sql', len('\n'.join(out)), 'bytes')
