@@ -16,15 +16,15 @@
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <span class="eyebrow">Canadian sleep store</span>
-        <h1>Better sleep is just one call away.</h1>
-        <p class="lead">Mattresses and beds in every Canadian size, from Twin to California King. Pick your feel, choose your frame, and we deliver it to your bedroom.</p>
+        <span class="eyebrow" data-home="hero.eyebrow">Canadian sleep store</span>
+        <h1 data-home="hero.title">Better sleep is just one call away.</h1>
+        <p class="lead" data-home="hero.lead">Mattresses and beds in every Canadian size, from Twin to California King. Pick your feel, choose your frame, and we deliver it to your bedroom.</p>
         <div class="hero-cta">
-          <a href="shop.html?type=mattress" class="btn btn-primary btn-lg">Shop mattresses</a>
-          <a href="shop.html?type=bed" class="btn btn-ghost btn-lg">Browse beds</a>
+          <a href="shop.html?type=mattress" class="btn btn-primary btn-lg" id="hero-primary">Shop mattresses</a>
+          <a href="shop.html?type=bed" class="btn btn-ghost btn-lg" id="hero-secondary">Browse beds</a>
         </div>
         <div class="hero-proof">
-          <span class="rating"><span class="stars"><span class="star on">★</span><span class="star on">★</span><span class="star on">★</span><span class="star on">★</span><span class="star on">★</span></span> <b style="color:var(--navy)">4.8</b>&nbsp;from 6,000+ reviews</span>
+          <span class="rating"><span class="stars"><span class="star on">★</span><span class="star on">★</span><span class="star on">★</span><span class="star on">★</span><span class="star on">★</span></span> <span data-home="hero.proof"><b style="color:var(--navy)">4.8</b>&nbsp;from 6,000+ reviews</span></span>
           <span>🍁 Serving all 13 provinces and territories</span>
         </div>
       </div>
@@ -52,12 +52,12 @@
       <div class="grid grid-2">
         <a class="cat-card cat-mattress" href="shop.html?type=mattress">
           <div><h3>Mattresses</h3><p>Memory foam, hybrid, latex and innerspring, in soft to extra firm.</p></div>
-          <span class="go">Shop 10 mattresses →</span>
+          <span class="go" id="count-mattress">Shop 10 mattresses →</span>
           <div class="art" id="cat-mattress-art"></div>
         </a>
         <a class="cat-card cat-bed" href="shop.html?type=bed">
           <div><h3>Beds &amp; frames</h3><p>Platform, storage, upholstered, metal, bunk and adjustable bases.</p></div>
-          <span class="go">Shop 8 beds →</span>
+          <span class="go" id="count-bed">Shop 8 beds →</span>
           <div class="art" id="cat-bed-art"></div>
         </a>
       </div>
@@ -67,7 +67,7 @@
   <section style="padding-top:0">
     <div class="container">
       <div class="section-head">
-        <div><span class="eyebrow">Customer favourites</span><h2>Best sellers this season</h2></div>
+        <div><span class="eyebrow">Customer favourites</span><h2 data-home="featuredTitle">Best sellers this season</h2></div>
         <a href="shop.html" class="btn btn-ghost">View all products</a>
       </div>
       <div class="grid grid-4" id="featured"></div>
@@ -105,7 +105,7 @@
   <section style="padding-top:0" class="reviews">
     <div class="container">
       <div class="section-head"><div><span class="eyebrow">Reviews</span><h2>Sleepers from coast to coast</h2></div></div>
-      <div class="grid grid-3">
+      <div class="grid grid-3" id="reviews-grid">
         <div class="card">${stars}<blockquote>"Ordered a Queen Cloud Nine on Tuesday, it was set up in our bedroom by Saturday. Best sleep I've had in years."</blockquote><cite>Priya S. <span>· Mississauga, ON</span></cite></div>
         <div class="card">${stars}<blockquote>"The team helped me pick a firm mattress over the phone and took my old one away. No hassle at all."</blockquote><cite>Daniel M. <span>· Calgary, AB</span></cite></div>
         <div class="card">${stars}<blockquote>"Got the Stowaway storage bed for our condo. Four big drawers and it looks great. Assembly service was worth it."</blockquote><cite>Amélie T. <span>· Montréal, QC</span></cite></div>
@@ -117,11 +117,11 @@
     <div class="container visit">
       <div class="card">
         <span class="eyebrow">Visit or call</span>
-        <h2>Try before you buy</h2>
-        <p class="muted">Lie down on every mattress in our showroom, or call and a sleep expert will help you choose. We deliver anywhere in Canada.</p>
-        <p><b>Call Away Mattress Showroom</b><br>123 Sleepwell Avenue, Unit 4<br>Toronto, ON M5V 1A1</p>
-        <p><b>Hours</b><br>Mon to Sat, 10 am to 8 pm · Sun, 11 am to 6 pm</p>
-        <div class="hero-cta" style="margin:1rem 0 0"><a href="tel:+18005550199" class="btn btn-primary">Call 1-800-555-0199</a><a href="mailto:hello@callawaymattress.ca" class="btn btn-ghost">Email us</a></div>
+        <h2 data-home="visit.title">Try before you buy</h2>
+        <p class="muted" data-home="visit.text">Lie down on every mattress in our showroom, or call and a sleep expert will help you choose. We deliver anywhere in Canada.</p>
+        <p id="visit-address"><b>Call Away Mattress Showroom</b><br>123 Sleepwell Avenue, Unit 4<br>Toronto, ON M5V 1A1</p>
+        <p><b>Hours</b><br><span data-store="hours">Mon to Sat, 10 am to 8 pm · Sun, 11 am to 6 pm</span></p>
+        <div class="hero-cta" style="margin:1rem 0 0"><a href="tel:+18005550199" class="btn btn-primary" id="visit-call">Call 1-800-555-0199</a><a href="mailto:hello@callawaymattress.ca" class="btn btn-ghost" data-store-email-btn>Email us</a></div>
       </div>
       <div class="map-art" aria-hidden="true">
         <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
@@ -139,7 +139,7 @@
   <section style="padding-top:0" id="faq">
     <div class="container" style="max-width:860px">
       <div class="section-head"><div><span class="eyebrow">Good to know</span><h2>Delivery, sizes and warranty</h2></div></div>
-      <div class="faq">
+      <div class="faq" id="faq-list">
         <details open><summary>How much is delivery?</summary><p>Standard delivery is $79 per order. White glove delivery (we carry it in, set it up and take the packaging) is $149. Remote surcharges apply in Yukon, the Northwest Territories and Nunavut.</p></details>
         <details><summary>Which size should I choose?</summary><p>Queen suits most couples, King gives more room, and California King is best for tall sleepers. See the <a href="sizes.html">size guide</a> for every Canadian size in inches and centimetres, or call us for advice.</p></details>
         <details><summary>Can you take my old mattress away?</summary><p>Yes. Add old mattress removal at checkout for $59 and our team will take it to be recycled responsibly.</p></details>
@@ -152,8 +152,8 @@
   <section style="padding-top:0">
     <div class="container">
       <div class="newsletter">
-        <div><h2>Get $50 off your first order</h2><p style="margin:.4rem 0 0">Join our list for sleep tips and sale alerts. Use code <b>WELCOME50</b> on orders over $500.</p></div>
-        <form onsubmit="event.preventDefault(); CAM.toast('Thanks! You are on the list.'); this.reset();">
+        <div><h2 data-home="newsletter.title">Get $50 off your first order</h2><p style="margin:.4rem 0 0" data-home="newsletter.text">Join our list for sleep tips and sale alerts. Use code <b>WELCOME50</b> on orders over $500.</p></div>
+        <form id="newsletter-form">
           <label class="sr-only" for="nl-email">Email</label>
           <input id="nl-email" type="email" placeholder="you@example.ca" required>
           <button class="btn btn-dark">Sign up</button>
@@ -163,6 +163,7 @@
   </section>
 </main>
 <script src="assets/js/data/catalog.js"></script>
+<script src="assets/js/config.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/cart.js"></script>
 <script src="assets/js/art.js"></script>

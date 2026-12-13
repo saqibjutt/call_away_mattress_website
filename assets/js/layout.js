@@ -7,7 +7,7 @@
     const el = document.createElement('header');
     el.className = 'site-header';
     el.innerHTML = `
-      <div class="announce"><div class="container">Every Canadian size, Twin to California King · Delivery across Canada · Call <a href="tel:+18005550199">1-800-555-0199</a></div></div>
+      <div class="announce"><div class="container" data-announce>Every Canadian size, Twin to California King · Delivery across Canada · Call <a href="tel:+18005550199">1-800-555-0199</a></div></div>
       <div class="container nav-row">
         <button class="icon-btn menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">
           <svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -46,13 +46,13 @@
       <div class="container footer-grid">
         <div>
           <a href="index.html" class="brand brand-light">${CAM.logoSVG}<span><strong>Call Away</strong><small>Mattress &amp; Beds</small></span></a>
-          <p class="muted">Better sleep, one call away. Canadian-sized mattresses and beds, delivered to your door.</p>
+          <p class="muted" data-store="tagline">Better sleep, one call away. Canadian-sized mattresses and beds, delivered to your door.</p>
         </div>
         <div><h4>Shop</h4><a href="shop.html?type=mattress">Mattresses</a><a href="shop.html?type=bed">Beds &amp; frames</a><a href="shop.html?type=bed&style=Adjustable">Adjustable bases</a><a href="shop.html?category=Kids">Kids</a></div>
         <div><h4>Help</h4><a href="sizes.html">Mattress size guide</a><a href="index.html#faq">Delivery</a><a href="index.html#faq">Warranty</a><a href="index.html#visit">Visit the showroom</a></div>
-        <div id="contact"><h4>Contact</h4><a href="tel:+18005550199">1-800-555-0199</a><a href="mailto:hello@callawaymattress.ca">hello@callawaymattress.ca</a><span class="muted">Mon to Sat, 10 am to 8 pm<br>Sun, 11 am to 6 pm</span></div>
+        <div id="contact"><h4>Contact</h4><a href="tel:+18005550199" data-store-phone>1-800-555-0199</a><a href="mailto:hello@callawaymattress.ca" data-store-email>hello@callawaymattress.ca</a><span class="muted" data-store="hours">Mon to Sat, 10 am to 8 pm<br>Sun, 11 am to 6 pm</span></div>
       </div>
-      <div class="container footer-base"><span>© ${new Date().getFullYear()} Call Away Mattress. All prices in CAD.</span><span>Demo storefront. No real payments are taken.</span></div>`;
+      <div class="container footer-base"><span>© ${new Date().getFullYear()} Call Away Mattress. All prices in CAD.</span><span data-store="footerNote">Demo storefront. No real payments are taken.</span></div>`;
     document.body.append(el);
   }
 
@@ -101,9 +101,28 @@
     </article>`;
   };
 
+  /** Store name, phone, email, hours and the announcement bar come from Admin > Settings. */
+  CAM.telHref = (phone) => 'tel:+' + (String(phone).replace(/\D/g, '').length === 10 ? '1' : '') + String(phone).replace(/\D/g, '');
+  function applySettings() {
+    const store = CAM.setting('store', null);
+    const ann = CAM.setting('announcement', null);
+    if (store) {
+      document.querySelectorAll('[data-store]').forEach((el) => { const v = store[el.dataset.store]; if (v) el.textContent = v; });
+      document.querySelectorAll('[data-store-phone]').forEach((el) => { if (store.phone) { el.textContent = store.phone; el.href = CAM.telHref(store.phone); } });
+      document.querySelectorAll('[data-store-email]').forEach((el) => { if (store.email) { el.textContent = store.email; el.href = 'mailto:' + store.email; } });
+    }
+    const bar = document.querySelector('[data-announce]');
+    if (ann && bar) {
+      if (ann.enabled === false) { bar.closest('.announce').hidden = true; return; }
+      const phone = store && store.phone;
+      bar.innerHTML = CAM.esc(ann.text || '') + (ann.showPhone !== false && phone ? ` · Call <a href="${CAM.telHref(phone)}">${CAM.esc(phone)}</a>` : '');
+    }
+  }
+
   header();
   footer();
   updateCount();
+  CAM.ready.then(applySettings);
   document.addEventListener('cart:change', updateCount);
   window.addEventListener('storage', updateCount);
 })(window.CAM);

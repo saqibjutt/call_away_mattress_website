@@ -1,0 +1,295 @@
+/* Categories, promo codes, website content, settings, staff and subscribers. */
+(function (CAM) {
+  const A = CAM.admin;
+  const saveSetting = async (key, value) => {
+    await A.q(A.sb.from('site_settings').upsert({ key, value }, { onConflict: 'key' }));
+    A.state.ref = null;
+  };
+
+  /** Simple repeating-rows editor. fields: [[key, label, type]] */
+  function listEditor(el, items, fields, { addLabel = '+ Add', blankItem = {} } = {}) {
+    const draw = () => {
+      el.innerHTML = `${items.map((it, i) => `<div class="a-rep" data-i="${i}">
+        <div class="a-rep-fields">${fields.map(([k, label, type]) => type === 'textarea'
+          ? `<label class="a-field span-2"><span>${A.esc(label)}</span><textarea data-k="${k}" rows="2">${A.esc(it[k] ?? '')}</textarea></label>`
+          : `<label class="a-field"><span>${A.esc(label)}</span><input data-k="${k}" type="${type || 'text'}" value="${A.esc(it[k] ?? '')}"></label>`).join('')}</div>
+        <div class="a-rep-tools"><button type="button" class="icon-x" data-up title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="icon-x" data-rm title="Remove">×</button></div></div>`).join('')}
+        <button type="button" class="link-btn small" data-add>${addLabel}</button>`;
+      el.querySelectorAll('.a-rep').forEach((r) => {
+        const i = +r.dataset.i;
+        r.querySelectorAll('[data-k]').forEach((inp) => inp.addEventListener('input', () => { items[i][inp.dataset.k] = inp.type === 'number' ? +inp.value : inp.value; }));
+        r.querySelector('[data-rm]').addEventListener('click', () => { items.splice(i, 1); draw(); });
+        r.querySelector('[data-up]').addEventListener('click', () => { items.splice(i - 1, 0, items.splice(i, 1)[0]); draw(); });
+      });
+      el.querySelector('[data-add]').addEventListener('click', () => { items.push({ ...blankItem }); draw(); });
+    };
+    draw();
+    return items;
+  }
+
+  /* ================= CATEGORIES ================= */
+  A.route('categories', async (view) => {
+    const [cats, prods] = await Promise.all([A.q(A.sb.from('categories').select('*').order('sort_order')), A.q(A.sb.from('products').select('category_id'))]);
+    const count = (id) => prods.filter((p) => p.category_id === id).length;
+    view.innerHTML = `<div class="a-toolbar"><p class="muted small" style="margin:0">Categories group products on the website (shown on cards and used by the shop filter).</p><span class="spacer"></span><button class="btn btn-primary btn-sm" id="cat-new">+ New category</button></div>
+      <div class="a-card flush"><table class="a-table"><thead><tr><th>Name</th><th>Type</th><th>Description</th><th class="num">Products</th><th class="num">Order</th><th>Status</th></tr></thead><tbody>
+      ${cats.map((c) => `<tr class="click" data-id="${A.esc(c.id)}"><td><b>${A.esc(c.name)}</b><div class="muted small">${A.esc(c.id)}</div></td><td>${A.label(c.product_type)}</td><td class="muted small">${A.esc(c.description || '')}</td><td class="num">${count(c.id)}</td><td class="num">${c.sort_order}</td><td>${c.active ? '<span class="a-pill a-pill-ok">Active</span>' : '<span class="a-pill a-pill-muted">Hidden</span>'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    const edit = (c) => {
+      const isNew = !c;
+      c = c || { id: '', name: '', product_type: 'mattress', description: '', sort_order: (cats.length + 1) * 10, active: true };
+      const m = A.modal(isNew ? 'New category' : `Edit ${c.name}`, `<form class="a-form" id="cf">
+        ${A.field('name', 'Name', c.name, { attrs: 'required' })}
+        ${A.field('product_type', 'For', c.product_type, { options: [['mattress', 'Mattresses'], ['bed', 'Beds and frames']] })}
+        ${A.field('description', 'Description', c.description, { type: 'textarea', span: 2 })}
+        ${A.field('sort_order', 'Sort order', c.sort_order, { type: 'number' })}
+        ${A.field('active', 'Active', c.active, { type: 'checkbox' })}
+        <div class="a-actions span-2">${!isNew ? '<button type="button" class="btn btn-ghost danger" id="cdel">Delete</button>' : ''}<button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-dark">Save</button></div></form>`);
+      m.el.querySelector('#cf').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = A.formData(e.target);
+        const row = { name: f.name, product_type: f.product_type, description: f.description, sort_order: f.sort_order ?? 0, active: f.active };
+        const ok = await A.run(() => (isNew ? A.q(A.sb.from('categories').insert({ ...row, id: A.slug(f.name) })) : A.q(A.sb.from('categories').update(row).eq('id', c.id))), 'Category saved');
+        if (ok !== undefined) { m.close(); A.state.ref = null; A.go('#/categories'); }
+      });
+      const del = m.el.querySelector('#cdel');
+      if (del) del.addEventListener('click', async () => {
+        if (count(c.id) && !(await A.confirm('Delete category?', `${count(c.id)} products use it. They will have no category.`, { okLabel: 'Delete', danger: true }))) return;
+        const ok = await A.run(() => A.q(A.sb.from('categories').delete().eq('id', c.id)), 'Category deleted');
+        if (ok !== undefined) { m.close(); A.state.ref = null; A.go('#/categories'); }
+      });
+    };
+    view.querySelector('#cat-new').addEventListener('click', () => edit(null));
+    view.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => edit(cats.find((c) => c.id === tr.dataset.id))));
+  });
+
+  /* ================= PROMO CODES ================= */
+  A.route('promos', async (view) => {
+    const promos = await A.q(A.sb.from('promo_codes').select('*').order('created_at'));
+    const toLocal = (d) => (d ? new Date(d).toISOString().slice(0, 16) : '');
+    view.innerHTML = `<div class="a-toolbar"><p class="muted small" style="margin:0">Codes shoppers enter in the cart. Discounts are checked again on the server at checkout.</p><span class="spacer"></span><button class="btn btn-primary btn-sm" id="pr-new">+ New code</button></div>
+      <div class="a-card flush"><table class="a-table"><thead><tr><th>Code</th><th>Discount</th><th>Minimum</th><th>Dates</th><th class="num">Used</th><th>Status</th></tr></thead><tbody>
+      ${promos.map((p) => `<tr class="click" data-id="${A.esc(p.code)}"><td><b>${A.esc(p.code)}</b><div class="muted small">${A.esc(p.label)}</div></td><td>${p.type === 'percent' ? `${+p.value}%` : A.money(p.value)}</td><td>${p.min_subtotal ? A.money(p.min_subtotal) : '—'}</td>
+        <td class="small">${p.starts_at ? `from ${A.date(p.starts_at, false)}` : ''} ${p.ends_at ? `until ${A.date(p.ends_at, false)}` : ''}${!p.starts_at && !p.ends_at ? 'Always' : ''}</td><td class="num">${p.used_count}${p.max_uses ? ` / ${p.max_uses}` : ''}</td>
+        <td>${p.active ? '<span class="a-pill a-pill-ok">Active</span>' : '<span class="a-pill a-pill-muted">Off</span>'}</td></tr>`).join('') || '<tr><td colspan="6" class="muted center">No codes yet.</td></tr>'}
+      </tbody></table></div>`;
+    const edit = (p) => {
+      const isNew = !p;
+      p = p || { code: '', type: 'percent', value: 10, label: '', min_subtotal: null, active: true, starts_at: null, ends_at: null, max_uses: null };
+      const m = A.modal(isNew ? 'New promo code' : `Edit ${p.code}`, `<form class="a-form" id="pf">
+        ${A.field('code', 'Code', p.code, { attrs: `${isNew ? 'required pattern="[A-Za-z0-9_-]{3,30}"' : 'readonly'}` })}
+        ${A.field('label', 'Shown to shopper', p.label, { attrs: 'required placeholder="e.g. 10% off"' })}
+        ${A.field('type', 'Type', p.type, { options: [['percent', 'Percent off'], ['amount', 'Dollars off']] })}
+        ${A.field('value', 'Value', p.value, { type: 'number', attrs: 'min="0.01" step="0.01" required' })}
+        ${A.field('min_subtotal', 'Minimum subtotal', p.min_subtotal, { type: 'number', attrs: 'min="0" step="0.01"' })}
+        ${A.field('max_uses', 'Maximum uses', p.max_uses, { type: 'number', attrs: 'min="1"' })}
+        ${A.field('starts_at', 'Starts', toLocal(p.starts_at), { type: 'datetime-local' })}
+        ${A.field('ends_at', 'Ends', toLocal(p.ends_at), { type: 'datetime-local' })}
+        ${A.field('active', 'Active', p.active, { type: 'checkbox' })}
+        <div class="a-actions span-2">${!isNew ? '<button type="button" class="btn btn-ghost danger" id="pdel">Delete</button>' : ''}<button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-dark">Save</button></div></form>`);
+      m.el.querySelector('#pf').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = A.formData(e.target);
+        const row = { label: f.label, type: f.type, value: f.value, min_subtotal: f.min_subtotal, max_uses: f.max_uses, active: f.active,
+          starts_at: f.starts_at ? new Date(f.starts_at).toISOString() : null, ends_at: f.ends_at ? new Date(f.ends_at).toISOString() : null };
+        const ok = await A.run(() => (isNew ? A.q(A.sb.from('promo_codes').insert({ ...row, code: f.code.toUpperCase() })) : A.q(A.sb.from('promo_codes').update(row).eq('code', p.code))), 'Promo code saved');
+        if (ok !== undefined) { m.close(); A.go('#/promos'); }
+      });
+      const del = m.el.querySelector('#pdel');
+      if (del) del.addEventListener('click', async () => {
+        const ok = await A.run(() => A.q(A.sb.from('promo_codes').delete().eq('code', p.code)), 'Promo code deleted');
+        if (ok !== undefined) { m.close(); A.go('#/promos'); }
+      });
+    };
+    view.querySelector('#pr-new').addEventListener('click', () => edit(null));
+    view.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => edit(promos.find((p) => p.code === tr.dataset.id))));
+  });
+
+  /* ================= WEBSITE CONTENT ================= */
+  A.route('content', async (view) => {
+    const ref = await A.ref(true);
+    const home = JSON.parse(JSON.stringify(ref.settings.home || {}));
+    home.hero = home.hero || {}; home.visit = home.visit || {}; home.newsletter = home.newsletter || {};
+    home.floatCards = home.floatCards || [{}, {}]; home.trust = home.trust || [{}, {}, {}, {}];
+    home.reviews = home.reviews || []; home.faq = home.faq || [];
+    const ann = { enabled: true, showPhone: true, text: '', ...(ref.settings.announcement || {}) };
+    const products = await A.q(A.sb.from('products').select('id,name').eq('active', true).order('name'));
+    const h = home.hero;
+    view.innerHTML = `<form id="ct" class="a-editor">
+      <div class="a-toolbar sticky"><p class="muted small" style="margin:0">Changes show on the website within a minute of saving.</p><span class="spacer"></span><a class="btn btn-ghost btn-sm" href="../index.html" target="_blank" rel="noopener">Open home page ↗</a><button class="btn btn-primary btn-sm">Save content</button></div>
+      <div class="a-editor-grid"><div class="a-col">
+        <section class="a-card"><h3>Announcement bar</h3><div class="a-form">
+          ${A.field('ann_text', 'Text', ann.text, { span: 2 })}
+          ${A.field('ann_enabled', 'Show the bar', ann.enabled, { type: 'checkbox' })}
+          ${A.field('ann_phone', 'Add the store phone number', ann.showPhone, { type: 'checkbox' })}
+        </div></section>
+        <section class="a-card"><h3>Home page hero</h3><div class="a-form">
+          ${A.field('eyebrow', 'Small heading', h.eyebrow)}
+          ${A.field('productId', 'Product in the picture', h.productId, { options: products.map((p) => [p.id, p.name]) })}
+          ${A.field('title', 'Headline', h.title, { span: 2 })}
+          ${A.field('lead', 'Intro text', h.lead, { type: 'textarea', span: 2 })}
+          ${A.field('primaryLabel', 'Main button text', h.primaryLabel)}
+          ${A.field('primaryLink', 'Main button link', h.primaryLink)}
+          ${A.field('secondaryLabel', 'Second button text', h.secondaryLabel)}
+          ${A.field('secondaryLink', 'Second button link', h.secondaryLink)}
+          ${A.field('proof', 'Rating line', h.proof, { span: 2, hint: 'Starts with the rating number, e.g. "4.8 from 6,000+ reviews"' })}
+        </div>
+        <h4>Badges on the picture</h4><div id="ed-float"></div></section>
+        <section class="a-card"><h3>Trust bar (4 items under the hero)</h3><div id="ed-trust"></div></section>
+        <section class="a-card"><h3>Reviews</h3><div id="ed-reviews"></div></section>
+        <section class="a-card"><h3>Questions and answers</h3><div id="ed-faq"></div></section>
+      </div><div class="a-col side">
+        <section class="a-card"><h3>Best sellers</h3><div class="a-form one">${A.field('featuredTitle', 'Section title', home.featuredTitle)}</div><p class="muted small">Choose which products appear with "Feature in home page best sellers" on each product.</p></section>
+        <section class="a-card"><h3>Visit us</h3><div class="a-form one">${A.field('visit_title', 'Title', home.visit.title)}${A.field('visit_text', 'Text', home.visit.text, { type: 'textarea' })}</div><p class="muted small">Address, phone and hours come from Settings.</p></section>
+        <section class="a-card"><h3>Newsletter</h3><div class="a-form one">${A.field('nl_title', 'Title', home.newsletter.title)}${A.field('nl_text', 'Text', home.newsletter.text, { type: 'textarea' })}</div></section>
+      </div></div></form>`;
+    listEditor(view.querySelector('#ed-float'), home.floatCards, [['title', 'Title'], ['text', 'Text']], { addLabel: '+ Add badge' });
+    listEditor(view.querySelector('#ed-trust'), home.trust, [['title', 'Title'], ['text', 'Text']], { addLabel: '+ Add item' });
+    listEditor(view.querySelector('#ed-reviews'), home.reviews, [['name', 'Name'], ['location', 'Location'], ['rating', 'Stars (1 to 5)', 'number'], ['quote', 'Review', 'textarea']], { addLabel: '+ Add review', blankItem: { rating: 5 } });
+    listEditor(view.querySelector('#ed-faq'), home.faq, [['q', 'Question', 'textarea'], ['a', 'Answer', 'textarea']], { addLabel: '+ Add question' });
+    view.querySelector('#ct').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = A.formData(e.target);
+      const next = {
+        ...home,
+        hero: { ...h, eyebrow: f.eyebrow, title: f.title, lead: f.lead, primaryLabel: f.primaryLabel, primaryLink: f.primaryLink, secondaryLabel: f.secondaryLabel, secondaryLink: f.secondaryLink, proof: f.proof, productId: f.productId },
+        featuredTitle: f.featuredTitle,
+        visit: { title: f.visit_title, text: f.visit_text },
+        newsletter: { title: f.nl_title, text: f.nl_text },
+        floatCards: home.floatCards.filter((x) => x.title).slice(0, 2),
+        trust: home.trust.filter((x) => x.title).slice(0, 4),
+        reviews: home.reviews.filter((x) => x.quote).map((r) => ({ ...r, rating: Math.max(1, Math.min(5, +r.rating || 5)) })),
+        faq: home.faq.filter((x) => x.q && x.a),
+      };
+      const btn = e.target.querySelector('.btn-primary'); A.busy(btn, true);
+      await A.run(async () => { await saveSetting('home', next); await saveSetting('announcement', { text: f.ann_text || '', enabled: f.ann_enabled, showPhone: f.ann_phone }); }, 'Content saved');
+      A.busy(btn, false);
+    });
+  });
+
+  /* ================= SETTINGS ================= */
+  A.route('settings', async (view) => {
+    const ref = await A.ref(true);
+    const st = ref.settings.store || {};
+    const sh = ref.settings.shipping || {};
+    const pos = ref.settings.pos || {};
+    const provinces = JSON.parse(JSON.stringify(ref.provinces));
+    const sizes = JSON.parse(JSON.stringify(ref.sizes));
+    view.innerHTML = `
+      <div class="a-tabs"><button data-tab="store" class="on">Store</button><button data-tab="delivery">Delivery and tax</button><button data-tab="sizes">Sizes</button><button data-tab="pos">POS</button></div>
+      <div id="set-body"></div>`;
+    const body = view.querySelector('#set-body');
+    const tabs = {
+      store() {
+        body.innerHTML = `<form class="a-card" id="sf"><h3>Store details</h3><div class="a-form">
+          ${A.field('name', 'Store name', st.name)}${A.field('showroomName', 'Showroom name', st.showroomName)}
+          ${A.field('tagline', 'Footer tagline', st.tagline, { span: 2 })}
+          ${A.field('phone', 'Phone', st.phone)}${A.field('email', 'Email', st.email, { type: 'email' })}
+          ${A.field('address', 'Street address', st.address, { span: 2 })}
+          ${A.field('city', 'City', st.city)}${A.field('province', 'Province', st.province, { options: provinces.map((p) => [p.code, p.name]) })}
+          ${A.field('postal', 'Postal code', st.postal)}${A.field('hours', 'Opening hours', st.hours)}
+          ${A.field('taxProvince', 'In-store sales are taxed as', st.taxProvince || st.province, { options: provinces.map((p) => [p.code, p.name]) })}
+          ${A.field('timezone', 'Time zone', st.timezone || 'America/Toronto', { options: ['America/St_Johns', 'America/Halifax', 'America/Toronto', 'America/Winnipeg', 'America/Regina', 'America/Edmonton', 'America/Vancouver', 'America/Whitehorse'] })}
+          ${A.field('footerNote', 'Footer note', st.footerNote, { span: 2 })}
+          <div class="a-actions span-2"><button class="btn btn-dark">Save store details</button></div></div></form>`;
+        body.querySelector('#sf').addEventListener('submit', async (e) => { e.preventDefault(); await A.run(() => saveSetting('store', { ...st, ...A.formData(e.target) }), 'Store details saved'); });
+      },
+      delivery() {
+        body.innerHTML = `<form class="a-card" id="df"><h3>Delivery fees</h3><div class="a-form three">
+            ${A.field('standardFee', 'Standard delivery', sh.standardFee, { type: 'number', attrs: 'min="0" step="0.01"' })}
+            ${A.field('whiteGlove', 'White glove delivery', sh.whiteGlove, { type: 'number', attrs: 'min="0" step="0.01"' })}
+            ${A.field('removal', 'Old mattress removal', sh.removal, { type: 'number', attrs: 'min="0" step="0.01"' })}</div>
+          <h3 style="margin-top:1.5rem">Provinces: sales tax and remote surcharge</h3>
+          <p class="muted small">Enter each tax as a label and a percent. Remote surcharge is added to delivery for that province.</p>
+          <div class="a-scroll"><table class="a-table compact"><thead><tr><th>Province</th><th>Taxes</th><th>Remote surcharge</th></tr></thead><tbody>
+          ${provinces.map((p, i) => `<tr data-i="${i}"><td><b>${A.esc(p.code)}</b> ${A.esc(p.name)}</td>
+            <td>${(p.taxes || []).map((t, j) => `<span class="a-taxrow" data-j="${j}"><input data-t="label" value="${A.esc(t.label)}" size="9"> <input data-t="rate" type="number" step="0.001" min="0" value="${A.round2(t.rate * 100 * 1000) / 1000}" size="5">%</span>`).join(' ')}
+              <button type="button" class="link-btn small" data-addtax>+ tax</button></td>
+            <td><input data-r type="number" min="0" step="0.01" value="${p.remote_surcharge}" size="6"></td></tr>`).join('')}</tbody></table></div>
+          <div class="a-actions"><button class="btn btn-dark">Save delivery and tax</button></div></form>`;
+        const read = () => body.querySelectorAll('tr[data-i]').forEach((tr) => {
+          const p = provinces[+tr.dataset.i];
+          p.taxes = [...tr.querySelectorAll('.a-taxrow')].map((r) => ({ label: r.querySelector('[data-t="label"]').value.trim(), rate: Math.round(+r.querySelector('[data-t="rate"]').value * 1000) / 100000 })).filter((t) => t.label && t.rate > 0);
+          p.remote_surcharge = +tr.querySelector('[data-r]').value || 0;
+        });
+        body.querySelectorAll('[data-addtax]').forEach((b) => b.addEventListener('click', () => { read(); provinces[+b.closest('tr').dataset.i].taxes.push({ label: 'PST', rate: 0 }); tabs.delivery(); }));
+        body.querySelector('#df').addEventListener('submit', async (e) => {
+          e.preventDefault(); read();
+          const f = A.formData(e.target);
+          await A.run(async () => {
+            await saveSetting('shipping', { ...sh, standardFee: f.standardFee ?? 0, whiteGlove: f.whiteGlove ?? 0, removal: f.removal ?? 0 });
+            await A.q(A.sb.from('provinces').upsert(provinces.map((p) => ({ code: p.code, name: p.name, taxes: p.taxes, remote_surcharge: p.remote_surcharge, sort_order: p.sort_order }))));
+          }, 'Delivery and tax saved');
+        });
+      },
+      sizes() {
+        body.innerHTML = `<form class="a-card" id="zf"><h3>Mattress sizes</h3><p class="muted small">Sizes used by every product. Hide a size to remove it from the website without losing its prices.</p>
+          <div class="a-scroll"><table class="a-table compact"><thead><tr><th>Id</th><th>Name</th><th>SKU code</th><th>Width in</th><th>Length in</th><th>Width cm</th><th>Length cm</th><th>Note</th><th>Order</th><th>Show</th></tr></thead><tbody>
+          ${sizes.map((s, i) => `<tr data-i="${i}"><td>${s.created ? `<input data-k="id" value="${A.esc(s.id)}" size="8">` : `<b>${A.esc(s.id)}</b>`}</td><td><input data-k="label" value="${A.esc(s.label)}" size="12"></td><td><input data-k="code" value="${A.esc(s.code)}" size="4"></td>
+            ${['width_in', 'length_in', 'width_cm', 'length_cm'].map((k) => `<td><input data-k="${k}" type="number" step="0.1" value="${s[k]}" size="4"></td>`).join('')}
+            <td><input data-k="note" value="${A.esc(s.note || '')}" size="18"></td><td><input data-k="sort_order" type="number" value="${s.sort_order}" size="3"></td><td><input data-k="active" type="checkbox" ${s.active ? 'checked' : ''}></td></tr>`).join('')}
+          </tbody></table></div><div class="a-actions"><button type="button" class="btn btn-ghost" id="z-add">+ Add size</button><button class="btn btn-dark">Save sizes</button></div></form>`;
+        const read = () => body.querySelectorAll('tr[data-i]').forEach((tr) => {
+          const s = sizes[+tr.dataset.i];
+          tr.querySelectorAll('[data-k]').forEach((i) => { s[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? +i.value : i.value.trim(); });
+        });
+        body.querySelector('#z-add').addEventListener('click', () => { read(); sizes.push({ id: '', label: '', code: '', width_in: 0, length_in: 0, width_cm: 0, length_cm: 0, note: '', sort_order: (sizes.length + 1), active: true, created: true }); tabs.sizes(); });
+        body.querySelector('#zf').addEventListener('submit', async (e) => {
+          e.preventDefault(); read();
+          const rows = sizes.map(({ created, ...s }) => ({ ...s, id: created ? A.slug(s.id || s.label) : s.id }));
+          if (rows.some((s) => !s.id || !s.label || !s.code)) { A.toast('Every size needs an id, a name and a SKU code.', 'error'); return; }
+          const ok = await A.run(() => A.q(A.sb.from('sizes').upsert(rows)), 'Sizes saved');
+          if (ok !== undefined) { A.state.ref = null; A.go('#/settings'); }
+        });
+      },
+      pos() {
+        const all = ['cash', 'debit', 'credit', 'e-transfer', 'financing', 'cheque', 'gift-card', 'other'];
+        const on = pos.paymentMethods || all.slice(0, 5);
+        body.innerHTML = `<form class="a-card" id="pf"><h3>Point of sale</h3><div class="a-form">
+          <div class="a-field span-2"><label>Payment methods shown at the till</label><div class="a-checks">${all.map((m) => `<label class="a-check"><input type="checkbox" value="${m}" data-m ${on.includes(m) ? 'checked' : ''}> ${A.label(m)}</label>`).join('')}</div></div>
+          ${A.field('receiptFooter', 'Receipt footer', pos.receiptFooter, { type: 'textarea', span: 2 })}
+          <div class="a-actions span-2"><button class="btn btn-dark">Save POS settings</button></div></div></form>`;
+        body.querySelector('#pf').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const methods = [...body.querySelectorAll('[data-m]:checked')].map((i) => i.value);
+          if (!methods.length) { A.toast('Choose at least one payment method.', 'error'); return; }
+          await A.run(() => A.q(A.sb.from('site_settings').upsert({ key: 'pos', value: { ...pos, paymentMethods: methods, receiptFooter: e.target.receiptFooter.value }, is_public: false }, { onConflict: 'key' })).then(() => { A.state.ref = null; }), 'POS settings saved');
+        });
+      },
+    };
+    view.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { view.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); tabs[b.dataset.tab](); }));
+    tabs.store();
+  });
+
+  /* ================= STAFF ================= */
+  A.route('staff', async (view) => {
+    const people = await A.q(A.sb.from('profiles').select('*').order('created_at'));
+    const me = A.state.profile.id;
+    view.innerHTML = `<div class="a-grid-2 wide-left">
+      <section class="a-card flush"><table class="a-table"><thead><tr><th>Person</th><th>Role</th><th>Joined</th></tr></thead><tbody>
+      ${people.map((p) => `<tr><td><b>${A.esc(p.full_name || p.email)}</b><div class="muted small">${A.esc(p.email)}</div></td>
+        <td>${p.id === me ? `${A.pill(p.role)} <span class="muted small">(you)</span>` : `<select data-id="${p.id}">${['customer', 'staff', 'admin'].map((r) => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${A.label(r === 'customer' ? 'no access' : r)}</option>`).join('')}</select>`}</td>
+        <td class="small">${A.date(p.created_at, false)}</td></tr>`).join('')}
+      </tbody></table></section>
+      <section class="a-card"><h3>Add a team member</h3>
+        <ol class="a-steps"><li>In Supabase, open <b>Authentication → Users → Add user</b>. Enter their email and a password, and tick <b>Auto Confirm User</b>. (Or use <b>Send invitation</b>.)</li>
+        <li>Refresh this page. They appear in the list with no access.</li><li>Set their role: <b>Staff</b> can use the POS, orders, customers and stock. <b>Admin</b> can also change products, prices, content and settings.</li></ol>
+        <p class="muted small">Tip: in Supabase, Authentication → Sign In / Providers, turn off "Allow new users to sign up" so only people you add can create accounts.</p>
+      </section></div>`;
+    view.querySelectorAll('select[data-id]').forEach((s) => s.addEventListener('change', async () => {
+      await A.run(() => A.q(A.sb.from('profiles').update({ role: s.value }).eq('id', s.dataset.id)), 'Role updated');
+    }));
+  });
+
+  /* ================= SUBSCRIBERS ================= */
+  A.route('subscribers', async (view) => {
+    const subs = await A.q(A.sb.from('newsletter_subscribers').select('*').order('created_at', { ascending: false }));
+    view.innerHTML = `<div class="a-toolbar"><span class="muted small">${subs.length} people signed up from the website.</span><span class="spacer"></span><button class="btn btn-ghost btn-sm" id="csv" ${subs.length ? '' : 'disabled'}>Download CSV</button></div>
+      <div class="a-card flush"><table class="a-table"><thead><tr><th>Email</th><th>Signed up</th></tr></thead><tbody>
+      ${subs.map((s) => `<tr><td>${A.esc(s.email)}</td><td>${A.date(s.created_at)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted center">No sign-ups yet.</td></tr>'}</tbody></table></div>`;
+    view.querySelector('#csv').addEventListener('click', () => {
+      const csv = 'email,signed_up\n' + subs.map((s) => `${s.email},${s.created_at}`).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'subscribers.csv'; a.click();
+    });
+  });
+})(window.CAM);

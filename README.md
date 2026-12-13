@@ -14,6 +14,21 @@ Plain HTML, CSS and JavaScript. No build step, no frameworks.
 - **Checkout**: shipping (all 13 provinces and territories, postal code checked against the province), delivery (standard, white glove, pickup, old mattress removal), payment UI (card, PayPal, Interac, financing), review, and order confirmation. Provincial GST/PST/HST/QST is calculated. **No real payment is taken.**
 - **Size guide** with inches and centimetres.
 
+## Backend, admin panel and POS (Supabase)
+
+All products, prices, stock, content, orders and customers live in Supabase.
+
+- **Set up once:** open Supabase > SQL Editor, paste [`supabase/setup.sql`](supabase/setup.sql) and run it.
+  Then create your user in Authentication > Users and run
+  `update public.profiles set role = 'admin' where email = 'you@example.com';`
+- **Admin and POS:** `/admin/` (for example https://saqibjutt.github.io/call_away_mattress_website/admin/).
+- **Connection:** `assets/js/config.js` (Supabase URL and publishable key).
+- Until the SQL has been run, the website keeps working from the bundled catalog.
+- Full plan, security model and the Laravel + MySQL migration path: [`docs/PLAN.md`](docs/PLAN.md).
+
+To regenerate `supabase/setup.sql` after changing `supabase/tools/schema.sql`:
+`python3 supabase/tools/build_setup.py`
+
 ## Run it locally
 
 ```bash
@@ -29,7 +44,10 @@ Opening `index.html` directly in a browser also works.
 index.html shop.html product.html cart.html checkout.html sizes.html 404.html
 assets/css/styles.css          design system and all styles
 assets/js/data/catalog.js      product catalog (also catalog.json, same data)
-assets/js/api.js               data access layer: swap for real API calls later
+assets/js/config.js            Supabase URL and publishable key
+assets/js/api.js               data access layer (Supabase, with local fallback)
+admin/                         admin panel and POS (plain JS + vendored supabase-js)
+supabase/setup.sql             one-file database setup: schema, security, functions, seed data
 assets/js/cart.js              cart, promo codes, delivery and tax totals
 assets/js/art.js               original SVG product illustrations
 assets/js/layout.js            shared header, footer, product card, toasts
@@ -39,15 +57,8 @@ docs/PLAN.md                   plan: pages, design system, data model, phase 2
 
 ## Editing products
 
-Edit `assets/js/data/catalog.js`. Each product has `prices` per size, `compareAt` sale prices,
-and `options` with choices and price adjustments. To use real photos, add image URLs to a
-product's `images` array.
-
-## Making it dynamic later
-
-Every page reads data through `CAM.api` in `assets/js/api.js`, which already returns Promises.
-Point those functions at a real backend (`fetch('/api/products')`, `POST /api/orders`) and the
-pages keep working. See `docs/PLAN.md` for the phase 2 plan.
+Use Admin > Products. `assets/js/data/catalog.js` is only the offline fallback and the
+source of the seed data in `supabase/setup.sql`.
 
 ## Deployment
 

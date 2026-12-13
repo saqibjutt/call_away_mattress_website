@@ -87,7 +87,7 @@
       ${remote ? `<div class="notice warn">A remote delivery surcharge of ${CAM.money(remote)} applies in ${meta.provinces.find((p) => p.code === data.province).name}.</div>` : ''}
       ${radio('delivery', 'standard', 'Standard delivery', 'Curbside or to your door in 3 to 7 business days.', std)}
       ${radio('delivery', 'white-glove', 'White glove delivery', 'Carried to your room, set up, packaging taken away.', CAM.money(ship.whiteGlove))}
-      ${radio('delivery', 'pickup', 'Pick up in store', '123 Sleepwell Avenue, Toronto. Ready in 2 business days.', 'No delivery fee')}
+      ${radio('delivery', 'pickup', 'Pick up in store', `${CAM.esc(CAM.setting('store.address', '123 Sleepwell Avenue'))}, ${CAM.esc(CAM.setting('store.city', 'Toronto'))}. Ready in 2 business days.`, 'No delivery fee')}
       <label class="check" style="margin:.4rem 0 1rem" ${data.delivery === 'pickup' ? 'hidden' : ''}><input type="checkbox" id="removal" ${data.removal ? 'checked' : ''}> Remove my old mattress (${CAM.money(ship.removal)})</label>
       <div class="field" ${data.delivery === 'pickup' ? 'hidden' : ''}><label for="window">Preferred delivery time</label><select id="window" name="window">
         ${[['any', 'Any time'], ['morning', 'Morning, 8 am to 12 pm'], ['afternoon', 'Afternoon, 12 pm to 5 pm'], ['evening', 'Evening, 5 pm to 9 pm'], ['weekend', 'Weekend']].map(([v, l]) => `<option value="${v}" ${data.window === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -188,7 +188,10 @@
     if (data.payment === 'card' && !validate(2)) { data.step = 2; render(); return; }
     const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Placing order…';
     const s = await summary();
-    const order = await CAM.api.placeOrder({
+    let order;
+    try {
+    order = await CAM.api.placeOrder({
+      promoCode: s.promo && s.discount ? s.promo.code : null,
       customer: { email: data.email, phone: data.phone, firstName: data.firstName, lastName: data.lastName },
       shipping: { address: data.address, apt: data.apt, city: data.city, province: data.province, postal: data.postal.toUpperCase(), notes: data.notes, country: 'CA' },
       delivery: { method: data.delivery, removal: data.removal, window: data.window },
@@ -196,6 +199,11 @@
       items: s.lines.map((l) => ({ productId: l.productId, name: l.product.name, sizeId: l.sizeId, options: l.options, qty: l.qty, unit: l.unit, total: l.total })),
       totals: { subtotal: s.subtotal, discount: s.discount, delivery: s.deliveryFee, taxes: s.taxes, tax: s.tax, total: s.total },
     });
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'Place order · ' + CAM.money(s.total);
+      CAM.toast(CAM.esc(err.message || 'We could not place your order. Please try again.'));
+      return;
+    }
     CAM.cart.clear();
     sessionStorage.removeItem(KEY);
     location.href = `checkout.html?order=${encodeURIComponent(order.number)}`;
@@ -215,12 +223,12 @@
       <div class="timeline"><div class="on">Order placed</div><div>Preparing</div><div>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Out for delivery'}</div><div>${o.delivery.method === 'pickup' ? 'Picked up' : 'Delivered'}</div></div>
       <p><b>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Estimated delivery'}:</b> ${eta.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
       <div style="text-align:left;margin-top:1.5rem">
-        ${o.items.map((i) => `<div class="sum-row"><span>${i.qty} × ${CAM.esc(i.name)} (${CAM.sizeById(i.sizeId).label})</span><span>${CAM.money(i.total)}</span></div>`).join('')}
+        ${o.items.map((i) => `<div class="sum-row"><span>${i.qty} × ${CAM.esc(i.name)} (${CAM.esc(i.sizeLabel || CAM.sizeById(i.sizeId).label)})</span><span>${CAM.money(i.total)}</span></div>`).join('')}
         <div class="sum-row"><span>Delivery</span><span>${o.delivery.method === 'pickup' ? 'Pickup' : CAM.money(o.totals.delivery)}</span></div>
         ${o.totals.discount ? `<div class="sum-row"><span>Discount</span><span class="neg">− ${CAM.money(o.totals.discount)}</span></div>` : ''}
         ${o.totals.taxes.map((t) => `<div class="sum-row"><span>${t.label}</span><span>${CAM.money(t.amount)}</span></div>`).join('')}
-        <div class="sum-row total"><span>Total paid (CAD)</span><span>${CAM.money(o.totals.total)}</span></div>
-        <p class="small muted" style="margin-top:1rem">${o.delivery.method === 'pickup' ? 'Pickup at 123 Sleepwell Avenue, Toronto' : `Shipping to ${CAM.esc(o.shipping.address)}, ${CAM.esc(o.shipping.city)}, ${prov.code} ${CAM.esc(o.shipping.postal)}`}</p>
+        <div class="sum-row total"><span>Order total (CAD)</span><span>${CAM.money(o.totals.total)}</span></div>
+        <p class="small muted" style="margin-top:1rem">${o.delivery.method === 'pickup' ? `Pickup at ${CAM.esc(CAM.setting('store.address', '123 Sleepwell Avenue'))}, ${CAM.esc(CAM.setting('store.city', 'Toronto'))}` : `Shipping to ${CAM.esc(o.shipping.address)}, ${CAM.esc(o.shipping.city)}, ${prov.code} ${CAM.esc(o.shipping.postal)}`}</p>
       </div>
       <div class="hero-cta" style="justify-content:center;margin-bottom:0"><a class="btn btn-primary" href="shop.html">Keep shopping</a><button class="btn btn-ghost" onclick="window.print()">Print receipt</button></div>
       <p class="small muted" style="margin-top:1.5rem">Demo order. No payment was taken.</p>

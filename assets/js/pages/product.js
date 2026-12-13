@@ -53,13 +53,15 @@
     const unit = CAM.priceFor(p, sel.size, sel.options);
     const was = p.compareAt[sel.size] ? p.compareAt[sel.size] + (unit - p.prices[sel.size]) : null;
     const saving = was ? was - unit : 0;
+    const soldOut = p.soldOut || [];
+    const canBuy = p.inStock && !soldOut.includes(sel.size);
     root.innerHTML = `
     <div class="pdp">
       <div class="gallery">
         <div class="gallery-main" style="--tint:${p.colors.trim}">${p.badge ? `<span class="badge">${CAM.esc(p.badge)}</span>` : ''}${art()}</div>
         <div class="gallery-thumbs">
           ${['main', 'plain'].map((v) => `<button data-view="${v}" aria-pressed="${view === v}" aria-label="${v} view">${v === 'main' ? CAM.productArt(p, { finish: CAM.swatchFor(p, sel.options), cutaway: true }) : CAM.productArt(p, { finish: CAM.swatchFor(p, sel.options), cutaway: false })}</button>`).join('')}
-          <div class="gallery-thumbs-info" style="grid-column:span 2;align-self:center;font-size:.8rem;color:var(--muted)">Illustrations shown. Product photos coming soon.</div>
+          ${p.images && p.images.length ? '' : '<div class="gallery-thumbs-info" style="grid-column:span 2;align-self:center;font-size:.8rem;color:var(--muted)">Illustrations shown. Product photos coming soon.</div>'}
         </div>
       </div>
       <div class="pdp-info">
@@ -78,7 +80,7 @@
           <div class="opt-title">Size <a href="sizes.html" class="small" style="font-weight:400">Size guide</a></div>
           <div class="size-grid">${meta.sizes.map((s) => {
             const has = p.sizes.includes(s.id);
-            return `<button class="opt-card" data-size="${s.id}" aria-pressed="${s.id === sel.size}" ${has ? '' : 'disabled'}><b>${s.label}</b><span>${has ? CAM.money(p.prices[s.id]) : 'Not available'}</span></button>`;
+            return `<button class="opt-card" data-size="${s.id}" aria-pressed="${s.id === sel.size}" ${has ? '' : 'disabled'}><b>${s.label}</b><span>${!has ? 'Not available' : soldOut.includes(s.id) ? 'Sold out' : CAM.money(p.prices[s.id])}</span></button>`;
           }).join('')}</div>
         </div>
 
@@ -86,7 +88,7 @@
 
         <div class="buy-row">
           <div class="qty"><button data-q="-1" aria-label="Decrease quantity">−</button><input id="qty" type="number" min="1" max="10" value="${sel.qty}" aria-label="Quantity"><button data-q="1" aria-label="Increase quantity">+</button></div>
-          <button class="btn btn-primary btn-lg" id="add" ${p.inStock ? '' : 'disabled'}>${p.inStock ? `Add to cart · ${CAM.money(unit * sel.qty)}` : 'Back in stock soon'}</button>
+          <button class="btn btn-primary btn-lg" id="add" ${canBuy ? '' : 'disabled'}>${canBuy ? `Add to cart · ${CAM.money(unit * sel.qty)}` : p.inStock ? 'Sold out in this size' : 'Back in stock soon'}</button>
         </div>
         <div class="perks">
           <div><b>Delivery across Canada</b>Standard ${CAM.money(meta.shipping.standardFee)}</div>
@@ -110,7 +112,7 @@
         <li>Standard delivery for ${CAM.money(meta.shipping.standardFee)} per order</li>
         <li>White glove delivery and setup for ${CAM.money(meta.shipping.whiteGlove)}</li>
         <li>Old mattress removal for ${CAM.money(meta.shipping.removal)}</li>
-        <li>Pickup from our Toronto showroom</li>
+        <li>Pickup from our ${CAM.esc(CAM.setting('store.city', 'Toronto'))} showroom</li>
         <li>${p.warrantyYears}-year warranty against manufacturing defects</li>
         <li>Delivered in 3 to 7 business days in most of Canada</li></ul></div>
     </div>`;

@@ -1,36 +1,101 @@
 (async function (CAM) {
-  const products = await CAM.api.getProducts();
+  const [products, meta] = await Promise.all([CAM.api.getProducts(), CAM.api.getCatalogMeta()]);
   const byId = (id) => products.find((p) => p.id === id);
+  const home = (meta.settings && meta.settings.home) || {};
+  const store = (meta.settings && meta.settings.store) || {};
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), home);
 
-  document.getElementById('hero-svg').innerHTML = CAM.productArt(byId('haven-upholstered'));
-  document.getElementById('cat-mattress-art').innerHTML = CAM.productArt(byId('cloud-nine-hybrid'));
-  document.getElementById('cat-bed-art').innerHTML = CAM.productArt(byId('oakridge-platform'));
+  /* ---------- Text from Admin > Content ---------- */
+  document.querySelectorAll('[data-home]').forEach((el) => {
+    const v = get(el.dataset.home);
+    if (v == null || v === '') return;
+    if (el.dataset.home === 'hero.proof') {
+      const m = String(v).match(/^([\d.]+)\s+(.*)$/);
+      el.innerHTML = m ? `<b style="color:var(--navy)">${CAM.esc(m[1])}</b>&nbsp;${CAM.esc(m[2])}` : CAM.esc(v);
+    } else el.textContent = v;
+  });
+  const hero = home.hero || {};
+  const setBtn = (el, label, href) => { if (el && label) el.textContent = label; if (el && href) el.href = href; };
+  setBtn(document.getElementById('hero-primary'), hero.primaryLabel, hero.primaryLink);
+  setBtn(document.getElementById('hero-secondary'), hero.secondaryLabel, hero.secondaryLink);
+  (home.floatCards || []).forEach((c, i) => {
+    const el = document.querySelector(`.float-${i + 1} span:last-child`);
+    if (el && c.title) el.innerHTML = `<b>${CAM.esc(c.title)}</b>${CAM.esc(c.text || '')}`;
+  });
+  const trust = document.querySelectorAll('.trust-item');
+  (home.trust || []).forEach((t, i) => {
+    const el = trust[i] && trust[i].children[1];
+    if (el && t.title) el.innerHTML = `<b>${CAM.esc(t.title)}</b><span>${CAM.esc(t.text || '')}</span>`;
+  });
 
-  const featured = ['cloud-nine-hybrid', 'maple-latex-natural', 'oakridge-platform', 'stowaway-storage'].map(byId);
+  const nM = products.filter((p) => p.type === 'mattress').length;
+  const nB = products.filter((p) => p.type === 'bed').length;
+  document.getElementById('count-mattress').textContent = `Shop ${nM} mattress${nM === 1 ? '' : 'es'} →`;
+  document.getElementById('count-bed').textContent = `Shop ${nB} bed${nB === 1 ? '' : 's'} →`;
+
+  /* ---------- Product art ---------- */
+  const first = (type) => products.find((p) => p.type === type);
+  const heroP = byId(hero.productId) || byId('haven-upholstered') || first('bed') || products[0];
+  if (heroP) document.getElementById('hero-svg').innerHTML = CAM.productArt(heroP);
+  const catM = byId('cloud-nine-hybrid') || first('mattress');
+  const catB = byId('oakridge-platform') || first('bed');
+  if (catM) document.getElementById('cat-mattress-art').innerHTML = CAM.productArt(catM);
+  if (catB) document.getElementById('cat-bed-art').innerHTML = CAM.productArt(catB);
+
+  // Best sellers: products ticked "Featured" in the admin (up to 8), else a default set.
+  let featured = products.filter((p) => p.featured).slice(0, 8);
+  if (!featured.length) featured = ['cloud-nine-hybrid', 'maple-latex-natural', 'oakridge-platform', 'stowaway-storage'].map(byId).filter(Boolean);
+  if (!featured.length) featured = products.slice(0, 4);
   document.getElementById('featured').innerHTML = featured.map(CAM.productCard).join('');
 
-  // Review stars
-  document.querySelectorAll('.reviews .card').forEach((c) => { c.innerHTML = c.innerHTML.replace('${stars}', CAM.stars(5)); });
+  /* ---------- Reviews ---------- */
+  const grid = document.getElementById('reviews-grid');
+  if (Array.isArray(home.reviews) && home.reviews.length) {
+    grid.innerHTML = home.reviews.map((r) => `<div class="card">${CAM.stars(r.rating || 5)}<blockquote>"${CAM.esc(r.quote)}"</blockquote><cite>${CAM.esc(r.name)} ${r.location ? `<span>· ${CAM.esc(r.location)}</span>` : ''}</cite></div>`).join('');
+  } else {
+    grid.querySelectorAll('.card').forEach((c) => { c.innerHTML = c.innerHTML.replace('${stars}', CAM.stars(5)); });
+  }
 
-  // Size visual, scaled to real dimensions
-  const meta = await CAM.api.getCatalogMeta();
+  /* ---------- Visit and FAQ ---------- */
+  if (store.address) {
+    document.getElementById('visit-address').innerHTML = `<b>${CAM.esc(store.showroomName || store.name || 'Showroom')}</b><br>${CAM.esc(store.address)}<br>${CAM.esc([store.city, store.province].filter(Boolean).join(', '))} ${CAM.esc(store.postal || '')}`;
+  }
+  if (store.phone) { const b = document.getElementById('visit-call'); b.textContent = `Call ${store.phone}`; b.href = CAM.telHref(store.phone); }
+  if (store.email) document.querySelectorAll('[data-store-email-btn]').forEach((b) => { b.href = 'mailto:' + store.email; });
+  if (store.hours) document.querySelectorAll('main [data-store="hours"]').forEach((el) => { el.textContent = store.hours; });
+  if (Array.isArray(home.faq) && home.faq.length) {
+    document.getElementById('faq-list').innerHTML = home.faq.map((f, i) => `<details${i === 0 ? ' open' : ''}><summary>${CAM.esc(f.q)}</summary><p>${CAM.esc(f.a)}</p></details>`).join('');
+  }
+
+  /* ---------- Size visual, scaled to real dimensions ---------- */
   document.getElementById('size-visual').innerHTML = meta.sizes.map((s) => {
     const k = 1.25;
     return `<a class="size-box" href="shop.html?size=${s.id}" style="text-decoration:none;color:inherit">
       <div class="shape" style="width:${s.inches[0] * k}px;height:${s.inches[1] * k}px"></div>
-      <b>${s.label}</b><span class="muted">${s.inches[0]} × ${s.inches[1]} in</span></a>`;
+      <b>${CAM.esc(s.label)}</b><span class="muted">${s.inches[0]} × ${s.inches[1]} in</span></a>`;
   }).join('');
 
   CAM.reveal();
 
-  // Firmness finder
+  /* ---------- Newsletter ---------- */
+  const nl = document.getElementById('newsletter-form');
+  nl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = nl.querySelector('button'); btn.disabled = true;
+    try { await CAM.api.subscribe(nl.querySelector('input').value); CAM.toast('Thanks! You are on the list.'); nl.reset(); }
+    catch (err) { CAM.toast(CAM.esc(err.message || 'Something went wrong. Please try again.')); }
+    btn.disabled = false;
+  });
+
+  /* ---------- Firmness finder ---------- */
   const result = document.getElementById('finder-result');
   document.querySelectorAll('.finder-opt').forEach((btn) => btn.addEventListener('click', () => {
     document.querySelectorAll('.finder-opt').forEach((b) => b.setAttribute('aria-pressed', b === btn));
     const target = +btn.dataset.firm;
-    const pick = products.filter((p) => p.type === 'mattress')
+    const pick = products.filter((p) => p.type === 'mattress' && p.firmness)
       .sort((a, b) => Math.abs(a.firmness - target) - Math.abs(b.firmness - target) || b.rating - a.rating)[0];
-    result.innerHTML = `<div class="small muted">We recommend a <b>${pick.firmnessLabel.toLowerCase()}</b> feel, around ${target}/10</div>
+    if (!pick) return;
+    result.innerHTML = `<div class="small muted">We recommend a <b>${CAM.esc((pick.firmnessLabel || '').toLowerCase())}</b> feel, around ${target}/10</div>
       <div class="firm-scale">${Array.from({ length: 10 }, (_, i) => `<i class="${i < target ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
         <div><b style="color:var(--navy)">${CAM.esc(pick.name)}</b><div class="small muted">${CAM.esc(pick.tagline)} · from ${CAM.money(CAM.fromPrice(pick))}</div></div>

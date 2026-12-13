@@ -22,7 +22,7 @@ jobs:
       - name: Prepare site
         run: |
           mkdir _site
-          cp -r *.html .nojekyll assets _site/
+          cp -r *.html .nojekyll assets admin _site/
       - name: Publish to gh-pages branch
         run: |
           cd _site
