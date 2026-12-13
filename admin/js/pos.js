@@ -225,7 +225,7 @@
             <button type="button" data-tax="off" class="${sale.taxExempt ? 'on' : ''}">0% tax</button>
           </div>
           <div class="pos-tax-hint muted small">${sale.taxManual ? `Set by hand. <button type="button" class="a-link" data-tax="auto">Go back to automatic</button>` : 'Automatic: 0% for cash or e-transfer, ' + A.esc(taxName) + ' ' + rate + '% for card, debit or financing.'}</div>
-          ${sale.taxExempt && sale.taxManual ? `<input id="txr" class="pos-tax-reason" placeholder="Reason (required), e.g. status card no." value="${A.esc(sale.exemptReason || '')}">` : ''}
+          ${sale.taxExempt && sale.taxManual ? `<input id="txr" class="pos-tax-reason" placeholder="Note (optional)" value="${A.esc(sale.exemptReason || '')}">` : ''}
         </div>
         <div class="a-totals">
           <div><span>Subtotal</span><span>${A.money(t.subtotal)}</span></div>
@@ -307,7 +307,7 @@
       on('#txp', 'change', (e) => { sale.taxProvince = e.target.value; redraw(); });
       cart.querySelectorAll('[data-tax]').forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.tax === 'auto') { sale.taxManual = false; redraw(); return; }
-        sale.taxManual = true; sale.taxExempt = b.dataset.tax === 'off'; redraw(); if (sale.taxExempt) cart.querySelector('#txr')?.focus();
+        sale.taxManual = true; sale.taxExempt = b.dataset.tax === 'off'; redraw();
       }));
       on('#txr', 'change', (e) => { sale.exemptReason = e.target.value; save(); });
       on('#nts', 'change', (e) => { sale.notes = e.target.value; save(); });
@@ -345,7 +345,6 @@
 
     async function complete(btn, t) {
       if (delivers() && !(sale.shipping.address || '').trim()) { A.toast('Enter the delivery address.', 'error'); return; }
-      if (sale.taxExempt && sale.taxManual && !(sale.exemptReason || '').trim()) { A.toast('Enter the reason the sale is tax exempt.', 'error'); view.querySelector('#txr')?.focus(); return; }
       if (t.paid === 0 && !sale.customer && !(await A.confirm('Save an unpaid sale?', 'No payment and no customer are recorded. You can take payment later from the order page.', { okLabel: 'Save' }))) return;
       const c = sale.customer;
       const payload = {
@@ -356,7 +355,7 @@
         orderDiscount: t.discount, discountReason: sale.discountReason, fulfilment: sale.fulfilment,
         deliveryFee: delivers() && sale.deliveryFee != null ? +sale.deliveryFee : null, removal: sale.removal,
         taxProvince: sale.taxProvince, taxExempt: sale.taxExempt, allowBackorder: sale.allowBackorder || shortLines().length > 0,
-        notes: [sale.notes, sale.taxExempt ? (sale.taxManual ? `Tax exempt: ${(sale.exemptReason || '').trim()}` : 'No tax charged: paid by cash or e-transfer') : '', shortLines().length ? 'Special sale: sold beyond the stock count' : ''].filter(Boolean).join('\n'),
+        notes: [sale.notes, sale.taxExempt ? (sale.taxManual ? `No tax charged (set by staff)${(sale.exemptReason || '').trim() ? ': ' + sale.exemptReason.trim() : ''}` : 'No tax charged: paid by cash or e-transfer') : '', shortLines().length ? 'Special sale: sold beyond the stock count' : ''].filter(Boolean).join('\n'),
         payments: sale.payments.filter((p) => +p.amount > 0).map((p) => ({ method: p.method, amount: +p.amount, reference: p.reference })),
       };
       A.busy(btn, true, 'Saving…');
