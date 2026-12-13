@@ -191,6 +191,7 @@
           ${A.field('postal', 'Postal code', st.postal)}${A.field('hours', 'Opening hours', st.hours)}
           ${A.field('taxProvince', 'In-store sales are taxed as', st.taxProvince || st.province, { options: provinces.map((p) => [p.code, p.name]) })}
           ${A.field('timezone', 'Time zone', st.timezone || 'America/Toronto', { options: ['America/St_Johns', 'America/Halifax', 'America/Toronto', 'America/Winnipeg', 'America/Regina', 'America/Edmonton', 'America/Vancouver', 'America/Whitehorse'] })}
+          ${A.field('taxNumber', 'GST/HST registration number', st.taxNumber, { hint: 'Printed on receipts. Leave blank to hide.' })}${A.field('website', 'Website shown on receipts', st.website, { hint: 'For example: callawaymattress.ca' })}
           ${A.field('footerNote', 'Footer note', st.footerNote, { span: 2 })}
           <div class="a-actions span-2"><button class="btn btn-dark">Save store details</button></div></div></form>`;
         body.querySelector('#sf').addEventListener('submit', async (e) => { e.preventDefault(); await A.run(() => saveSetting('store', { ...st, ...A.formData(e.target) }), 'Store details saved'); });
@@ -332,13 +333,14 @@
         const on = pos.paymentMethods || all.slice(0, 5);
         body.innerHTML = `<form class="a-card" id="pf"><h3>Point of sale</h3><div class="a-form">
           <div class="a-field span-2"><label>Payment methods shown at the till</label><div class="a-checks">${all.map((m) => `<label class="a-check"><input type="checkbox" value="${m}" data-m ${on.includes(m) ? 'checked' : ''}> ${A.label(m)}</label>`).join('')}</div></div>
+          ${A.field('receiptFormat', 'Receipt printer', pos.receiptFormat || 'thermal', { options: [['thermal', '80 mm receipt printer'], ['letter', 'Regular printer (Letter / A4)']] })}
           ${A.field('receiptFooter', 'Receipt footer', pos.receiptFooter, { type: 'textarea', span: 2 })}
           <div class="a-actions span-2"><button class="btn btn-dark">Save POS settings</button></div></div></form>`;
         body.querySelector('#pf').addEventListener('submit', async (e) => {
           e.preventDefault();
           const methods = [...body.querySelectorAll('[data-m]:checked')].map((i) => i.value);
           if (!methods.length) { A.toast('Choose at least one payment method.', 'error'); return; }
-          await A.run(() => A.q(A.sb.from('site_settings').upsert({ key: 'pos', value: { ...pos, paymentMethods: methods, receiptFooter: e.target.receiptFooter.value }, is_public: false }, { onConflict: 'key' })).then(() => { A.state.ref = null; }), 'POS settings saved');
+          await A.run(() => A.q(A.sb.from('site_settings').upsert({ key: 'pos', value: { ...pos, paymentMethods: methods, receiptFooter: e.target.receiptFooter.value, receiptFormat: e.target.receiptFormat.value }, is_public: false }, { onConflict: 'key' })).then(() => { A.state.ref = null; }), 'POS settings saved');
         });
       },
     };

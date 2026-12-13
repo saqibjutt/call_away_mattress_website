@@ -291,6 +291,7 @@
         <p>Total ${A.money(order.totals.total)} · paid ${A.money(order.totals.paid)}${order.totals.balance > 0.004 ? ` · <b>owing ${A.money(order.totals.balance)}</b>` : ''}</p>
         ${cashGiven > cash ? `<p class="big">Change due: <b>${A.money(cashGiven - cash)}</b></p>` : ''}
         <div class="a-actions center"><button class="btn btn-ghost" id="d-print">Print receipt</button><a class="btn btn-ghost" href="#/orders/${order.id}" id="d-open">Open order</a><button class="btn btn-primary" data-close>New sale</button></div></div>`);
+      if (cashGiven > cash) { order.cashGiven = cashGiven; order.changeDue = A.round2(cashGiven - cash); }
       m.el.querySelector('#d-print').addEventListener('click', () => A.printReceipt(order));
       m.el.querySelector('#d-open').addEventListener('click', () => m.close());
     }

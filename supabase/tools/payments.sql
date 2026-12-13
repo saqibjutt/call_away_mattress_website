@@ -112,6 +112,8 @@ language sql stable security definer set search_path = public as $$
       from public.order_items i where i.order_id = o.id), '[]'::jsonb),
     'totals', jsonb_build_object('subtotal', o.subtotal, 'discount', o.discount, 'delivery', o.delivery_fee,
       'taxes', o.taxes, 'tax', o.tax, 'total', o.total, 'paid', o.amount_paid, 'balance', o.total - o.amount_paid),
+    'payments', coalesce((select jsonb_agg(jsonb_build_object('method', p.method, 'amount', p.amount, 'reference', p.reference, 'at', p.created_at) order by p.created_at)
+      from public.payments p where p.order_id = o.id), '[]'::jsonb),
     'promoCode', o.promo_code, 'notes', o.notes)
   from public.orders o where o.id = p_order;
 $$;

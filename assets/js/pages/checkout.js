@@ -295,9 +295,12 @@
         <div class="sum-row total"><span>Order total (CAD)</span><span>${CAM.money(o.totals.total)}</span></div>
         <p class="small muted" style="margin-top:1rem">${o.delivery.method === 'pickup' ? `Pickup at ${CAM.esc(CAM.setting('store.address', '123 Sleepwell Avenue'))}, ${CAM.esc(CAM.setting('store.city', 'Toronto'))}` : `Shipping to ${CAM.esc(o.shipping.address)}, ${CAM.esc(o.shipping.city)}, ${prov.code} ${CAM.esc(o.shipping.postal)}`}</p>
       </div>
-      <div class="hero-cta" style="justify-content:center;margin-bottom:0"><a class="btn btn-primary" href="shop.html">Keep shopping</a><a class="btn btn-ghost" href="track.html?order=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email || '')}">Track this order</a><button class="btn btn-ghost" onclick="window.print()">Print receipt</button></div>
+      <div class="hero-cta" style="justify-content:center;margin-bottom:0"><a class="btn btn-primary" href="shop.html">Keep shopping</a><a class="btn btn-ghost" href="track.html?order=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email || '')}">Track this order</a><button class="btn btn-ghost" id="print-receipt">Print receipt</button></div>
       <p class="small muted" style="margin-top:1.5rem">${payNote(o)}</p>
     </div>`;
+    document.getElementById('print-receipt').addEventListener('click', () => CAM.receipt.print(o, {
+      store: CAM.setting('store', {}) || {}, format: 'letter', interacEmail: CAM.setting('payments.methods.interac.email', ''),
+    }));
   }
 
   const orderNo = CAM.qs('order');

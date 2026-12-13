@@ -9,31 +9,13 @@
   A.custName = custName;
 
   /* ---------- printable receipt (used by orders and POS) ---------- */
-  A.printReceipt = async (o) => {
+  A.printReceipt = async (o, format) => {
     const ref = await A.ref();
-    const store = ref.settings.store || {};
     const pos = ref.settings.pos || {};
-    let area = document.getElementById('print-area');
-    if (!area) { area = document.createElement('div'); area.id = 'print-area'; document.body.append(area); }
-    const sh = o.shipping || {};
-    area.innerHTML = `<div class="receipt">
-      <h2>${A.esc(store.name || 'Call Away Mattress')}</h2>
-      <p>${A.esc(store.address || '')}<br>${A.esc([store.city, store.province, store.postal].filter(Boolean).join(' '))}<br>${A.esc(store.phone || '')}</p>
-      <p><b>${o.channel === 'pos' ? 'Sales receipt' : 'Order'} ${A.esc(o.number)}</b><br>${A.date(o.createdAt || o.created_at)}</p>
-      ${custName(o.customer) ? `<p>Customer: ${A.esc(custName(o.customer))}${o.customer.phone ? `<br>${A.esc(o.customer.phone)}` : ''}</p>` : ''}
-      <table>${(o.items || []).map((i) => `<tr><td>${i.qty} × ${A.esc(i.name)} (${A.esc(i.sizeLabel || '')})${(i.optionsText || []).map((t) => `<br><small>${A.esc(t)}</small>`).join('')}${+i.discount ? `<br><small>Discount −${A.money(i.discount)}</small>` : ''}</td><td>${A.money(i.total)}</td></tr>`).join('')}</table>
-      <table class="tot">
-        <tr><td>Subtotal</td><td>${A.money(o.totals.subtotal)}</td></tr>
-        ${+o.totals.discount ? `<tr><td>Discount</td><td>−${A.money(o.totals.discount)}</td></tr>` : ''}
-        ${+o.totals.delivery ? `<tr><td>Delivery</td><td>${A.money(o.totals.delivery)}</td></tr>` : ''}
-        ${(o.totals.taxes || []).map((t) => `<tr><td>${A.esc(t.label)}</td><td>${A.money(t.amount)}</td></tr>`).join('')}
-        <tr class="big"><td>Total</td><td>${A.money(o.totals.total)}</td></tr>
-        <tr><td>Paid</td><td>${A.money(o.totals.paid ?? o.amountPaid)}</td></tr>
-        ${+o.totals.balance > 0.004 ? `<tr class="big"><td>Balance owing</td><td>${A.money(o.totals.balance)}</td></tr>` : ''}
-      </table>
-      <p>${A.esc(DELIVERY[o.delivery.method] || o.delivery.method)}${sh.address ? `<br>${A.esc(sh.address)}${sh.apt ? `, ${A.esc(sh.apt)}` : ''}, ${A.esc(sh.city || '')} ${A.esc(sh.province || '')} ${A.esc(sh.postal || '')}` : ''}</p>
-      <p class="foot">${A.esc(pos.receiptFooter || 'Thank you!')}</p></div>`;
-    window.print();
+    const pay = ref.settings.payments || {};
+    const fmt = format || (o.channel === 'pos' ? (pos.receiptFormat || 'thermal') : 'letter');
+    CAM.receipt.print(o, { store: ref.settings.store || {}, footer: pos.receiptFooter, format: fmt,
+      interacEmail: ((pay.methods || {}).interac || {}).email, cashGiven: o.cashGiven, changeDue: o.changeDue });
   };
 
   /* ---------- list ---------- */
@@ -97,7 +79,10 @@
       delivery: { method: row.delivery_method, removal: row.removal, window: row.delivery_window },
       items: items.map((i) => ({ name: i.product_name, sizeLabel: i.size_label, qty: i.qty, total: i.line_total, discount: i.discount, optionsText: i.options_text, unit: i.unit_price, sku: i.sku, product_id: i.product_id })),
       totals: { subtotal: row.subtotal, discount: row.discount, delivery: row.delivery_fee, taxes: row.taxes, tax: row.tax, total: row.total, paid: row.amount_paid, balance: row.total - row.amount_paid },
+      payments: payments.map((p) => ({ method: p.method, amount: p.amount, reference: p.reference, at: p.created_at })),
+      paymentStatus: row.payment_status, isTest: row.is_test, promoCode: row.promo_code,
     };
+    o.delivery.date = row.delivery_date; o.delivery.slot = row.delivery_slot;
     const sh = o.shipping;
     const balance = A.round2(row.total - row.amount_paid);
     const closed = ['cancelled', 'refunded'].includes(row.status);
@@ -106,7 +91,7 @@
         <a href="#/orders" class="link-btn">← Orders</a>
         <h2 class="a-h2">${A.esc(row.number)}</h2>${A.pill(row.status)} ${A.pill(row.payment_status)} ${A.pill(row.channel)}${row.is_test ? ' <span class="a-pill a-pill-warn">Test</span>' : ''}
         <span class="spacer"></span>
-        <button class="btn btn-ghost btn-sm" id="o-print">Print receipt</button>
+        <button class="btn btn-ghost btn-sm" id="o-print">Print receipt</button><button class="btn btn-ghost btn-sm" id="o-print80" title="For 80 mm receipt printers">80 mm</button>
       </div>
       <div class="a-editor-grid">
         <div class="a-col">
@@ -162,7 +147,8 @@
       </div>`;
 
     const reload = () => A.go(location.hash);
-    view.querySelector('#o-print').addEventListener('click', () => A.printReceipt(o));
+    view.querySelector('#o-print').addEventListener('click', () => A.printReceipt(o, 'letter'));
+    view.querySelector('#o-print80').addEventListener('click', () => A.printReceipt(o, 'thermal'));
     const book = view.querySelector('#o-book'); if (book) book.addEventListener('click', () => A.scheduleDialog(row, reload));
     view.querySelector('#st').addEventListener('submit', async (e) => {
       e.preventDefault();
