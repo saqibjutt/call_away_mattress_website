@@ -231,7 +231,7 @@
           <div><span>Subtotal</span><span>${A.money(t.subtotal)}</span></div>
           ${t.discount ? `<div><span>Discount</span><span>−${A.money(t.discount)}</span></div>` : ''}
           ${t.fee ? `<div><span>Delivery and services</span><span>${A.money(t.fee)}</span></div>` : ''}
-          ${t.taxes.map((x) => `<div><span>${A.esc(x.label)}</span><span>${A.money(x.amount)}</span></div>`).join('') || '<div><span>Tax</span><span>Exempt</span></div>'}
+          ${t.taxes.map((x) => `<div><span>${A.esc(x.label)}</span><span>${A.money(x.amount)}</span></div>`).join('') || '<div><span>Tax (0%)</span><span>' + A.money(0) + '</span></div>'}
           <div class="big"><span>Total</span><span>${A.money(t.total)}</span></div>
         </div>
         <div class="pos-pay">
