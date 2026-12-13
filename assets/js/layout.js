@@ -67,6 +67,23 @@
     document.body.append(el);
   }
 
+  // Floating WhatsApp button (Admin > Settings > Store > WhatsApp chat button).
+  function whatsapp() {
+    const wa = CAM.setting('whatsapp', null);
+    const old = document.querySelector('.wa-float'); if (old) old.remove();
+    if (!wa || !wa.enabled) return;
+    let digits = String(wa.phone || '').replace(/\D/g, '');
+    if (digits.length === 10) digits = '1' + digits; // Canadian number without country code
+    if (digits.length < 11) return;
+    const a = document.createElement('a');
+    a.className = 'wa-float';
+    a.href = `https://wa.me/${digits}${wa.message ? `?text=${encodeURIComponent(wa.message)}` : ''}`;
+    a.target = '_blank'; a.rel = 'noopener';
+    a.setAttribute('aria-label', 'Chat with us on WhatsApp');
+    a.innerHTML = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.5-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.7 5 .8.4 1.4.6 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg><span>Chat on WhatsApp</span>';
+    document.body.append(a);
+  }
+
   function updateCount() {
     const n = CAM.cart.count();
     document.querySelectorAll('.cart-count').forEach((el) => { el.textContent = n; el.hidden = n === 0; });
@@ -133,7 +150,7 @@
   header();
   footer();
   updateCount();
-  CAM.ready.then(applySettings);
+  CAM.ready.then(() => { applySettings(); whatsapp(); });
   document.addEventListener('cart:change', updateCount);
   window.addEventListener('storage', updateCount);
 })(window.CAM);

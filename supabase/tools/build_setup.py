@@ -130,6 +130,9 @@ settings = [
         'timezone': 'America/Toronto',
         'footerNote': 'Demo storefront. No real payments are taken.',
     }),
+    ('whatsapp', True, 'Floating WhatsApp chat button on the website', {
+        'enabled': False, 'phone': '', 'message': 'Hi! I have a question about a mattress.',
+    }),
     ('announcement', True, 'Thin bar at the top of every page', {
         'enabled': True,
         'text': 'Every Canadian size, Twin to California King · Delivery across Canada',

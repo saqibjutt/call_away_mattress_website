@@ -4,7 +4,7 @@
   const FULFIL = [['carry-out', 'Taken today'], ['pickup-later', 'Pickup later'], ['delivery', 'Delivery'], ['white-glove', 'White glove delivery']];
 
   const blank = () => ({ customer: null, lines: [], orderDiscount: 0, discountMode: 'amount', discountReason: '', fulfilment: 'carry-out', deliveryFee: null,
-    removal: false, shipping: {}, taxProvince: null, taxExempt: false, allowBackorder: false, notes: '', payments: [] });
+    removal: false, shipping: {}, taxProvince: null, taxExempt: false, exemptReason: '', allowBackorder: false, notes: '', payments: [], cashGiven: null });
 
   A.route('pos', async (view) => {
     const ref = await A.ref();
@@ -46,6 +46,10 @@
         <button class="btn btn-dark pos-jump" id="pos-jump" hidden></button>
       </div>`;
     view.querySelector('#pos-jump').addEventListener('click', () => view.querySelector('#pos-cart').scrollIntoView({ behavior: 'smooth' }));
+    // Hide the floating "View sale" button while the sale panel is on screen.
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => view.querySelector('.pos').classList.toggle('cart-in-view', e.isIntersecting), { threshold: 0.05 }).observe(view.querySelector('#pos-cart'));
+    }
 
     /* ---------------- catalog ---------------- */
     let filter = { q: '', t: '' };
@@ -93,9 +97,9 @@
             ${p.options.map((o) => `<div class="a-label">${A.esc(o.label)}</div><div class="pos-opts">${o.choices.map((c) => `<button type="button" data-o="${A.esc(o.id)}" data-c="${A.esc(c.id)}" class="${chosen[o.id] === c.id ? 'on' : ''}">${c.swatch ? `<i style="background:${A.esc(c.swatch)}"></i>` : ''}${A.esc(c.label)}${+c.price ? ` <small>${c.price > 0 ? '+' : '−'}${A.money(Math.abs(c.price))}</small>` : ''}</button>`).join('')}</div>`).join('')}
             <div class="pos-pick-foot">
               <div class="qty"><button type="button" data-q="-1">−</button><span>${qty}</span><button type="button" data-q="1">+</button></div>
-              <button type="button" class="btn btn-primary" id="pk-add">Add · ${A.money(unit * qty)}</button>
+              <button type="button" class="btn btn-primary" id="pk-add">${v.stock_qty < qty ? 'Add as special sale' : 'Add'} · ${A.money(unit * qty)}</button>
             </div>
-            ${v.stock_qty < qty ? `<p class="small warn-text">Only ${Math.max(0, v.stock_qty)} in stock. You can still add it and tick "special order" at checkout.</p>` : ''}
+            ${v.stock_qty < qty ? `<p class="small warn-text">The stock count shows ${Math.max(0, v.stock_qty)}. You can still sell it: it is added as a <b>special sale</b> and the count is corrected later in Inventory.</p>` : ''}
           </div></div>`;
         box.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { v = p.variants.find((x) => x.variant_id === b.dataset.v); draw(); }));
         box.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { chosen[b.dataset.o] = b.dataset.c; draw(); }));
@@ -114,6 +118,12 @@
         options: chosen, optionsText: optionText(opts, chosen), basePrice: +(v.sale_price ?? v.price) + optionPrice(opts, chosen), saleName: v.sale_name || null, unitOverride: null, discount: 0, qty });
       save(); drawCart();
     }
+
+    // Units of each variant asked for in this sale vs the stock count.
+    const shortLines = () => {
+      const need = {}; sale.lines.forEach((l) => { need[l.variantId] = (need[l.variantId] || 0) + l.qty; });
+      return sale.lines.filter((l) => { const v = variants.find((x) => x.variant_id === l.variantId); return v && !v.allow_backorder && need[l.variantId] > v.stock_qty; });
+    };
 
     /* ---------------- totals (mirror of pos_checkout in the database) ---------------- */
     function totals() {
@@ -137,8 +147,34 @@
     const delivers = () => sale.fulfilment === 'delivery' || sale.fulfilment === 'white-glove';
 
     /* ---------------- cart panel ---------------- */
+    // Keep auto-filled payments matching the total when items, discounts or tax change.
+    function syncPayments() {
+      if (!sale.payments.length) return;
+      const total = totals().total;
+      const i = sale.payments.map((p) => !!p.auto).lastIndexOf(true);
+      if (i >= 0) {
+        const others = sale.payments.reduce((n, p, k) => n + (k === i ? 0 : +p.amount || 0), 0);
+        sale.payments[i].amount = Math.max(0, A.round2(total - others)).toFixed(2);
+      }
+      let over = A.round2(sale.payments.reduce((n, p) => n + (+p.amount || 0), 0) - total);
+      for (let k = sale.payments.length - 1; k >= 0 && over > 0.004; k -= 1) {
+        const cut = Math.min(over, +sale.payments[k].amount || 0);
+        sale.payments[k].amount = A.round2(+sale.payments[k].amount - cut).toFixed(2); over = A.round2(over - cut);
+      }
+    }
+
     function drawCart() {
+      syncPayments();
       const t = totals();
+      const short = shortLines();
+      if (short.length) sale.allowBackorder = true;
+      const prov = ref.provinces.find((p) => p.code === sale.taxProvince) || ref.provinces[0];
+      const rate = Math.round((prov.taxes || []).reduce((n, x) => n + +x.rate, 0) * 10000) / 100;
+      const taxName = (prov.taxes || []).map((x) => x.label.replace(/\s*[\d.]+%/, '')).join(' + ') || 'Tax';
+      const cashIn = A.round2(sale.payments.filter((p) => p.method === 'cash').reduce((n, p) => n + (+p.amount || 0), 0));
+      const given = sale.cashGiven != null ? +sale.cashGiven : cashIn;
+      const up = (x) => { const c = Math.ceil(cashIn / x) * x; return c - cashIn < 0.005 ? cashIn + x : c; };
+      const quick = cashIn > 0 ? [...new Set([cashIn, up(20), up(50), up(100)])].sort((x, y) => x - y).slice(0, 4) : [];
       const c = sale.customer;
       const cart = view.querySelector('#pos-cart');
       cart.innerHTML = `
@@ -147,12 +183,12 @@
             : `<div class="pos-cust-find"><input type="search" id="cust-q" placeholder="Find customer (name, phone, email)" autocomplete="off"><button class="btn btn-ghost btn-sm" id="cust-new">New</button><div class="pos-cust-res" id="cust-res" hidden></div></div><div class="muted small">Walk-in sale unless you pick a customer.</div>`}
         </div>
         <div class="pos-lines">${t.lines.length ? t.lines.map((l, i) => `<div class="pos-line" data-i="${i}">
-            <div class="pos-line-main"><b>${A.esc(l.name)}</b> <span class="muted">${A.esc(l.size)}</span>${l.optionsText.map((x) => `<div class="muted small">${A.esc(x)}</div>`).join('')}${l.saleName && l.unitOverride == null ? `<div class="small pos-sale">On sale: ${A.esc(l.saleName)}</div>` : ''}
+            <div class="pos-line-main"><b>${A.esc(l.name)}</b> <span class="muted">${A.esc(l.size)}</span>${l.optionsText.map((x) => `<div class="muted small">${A.esc(x)}</div>`).join('')}${l.saleName && l.unitOverride == null ? `<div class="small pos-sale">On sale: ${A.esc(l.saleName)}</div>` : ''}${short.includes(sale.lines[i]) ? '<div class="pos-special">Special sale: not in the stock count</div>' : ''}
               <div class="pos-line-edit"><label>Price <input type="number" step="0.01" min="0" data-f="unit" value="${l.unit}"></label><label>Disc. <input type="number" step="0.01" min="0" data-f="discount" value="${+l.discount || ''}" placeholder="0"></label></div></div>
             <div class="pos-line-side"><div class="qty sm"><button data-q="-1">−</button><span>${l.qty}</span><button data-q="1">+</button></div><b>${A.money(l.total)}</b><button class="link-btn small" data-rm>Remove</button></div>
           </div>`).join('') : '<div class="pos-empty">Tap a product to add it to the sale.</div>'}</div>
         ${t.lines.length ? `
-        <details class="pos-more" ${sale.orderDiscount || delivers() || sale.taxExempt || sale.notes ? 'open' : ''}><summary>Discount, delivery and tax</summary>
+        <details class="pos-more" ${sale.orderDiscount || delivers() || sale.notes ? 'open' : ''}><summary>Discount, delivery and notes</summary>
           <div class="a-form">
             <div class="a-field"><label>Order discount</label><div class="a-inline"><input type="number" min="0" step="0.01" id="od" value="${+sale.orderDiscount || ''}" placeholder="0"><select id="odm"><option value="amount" ${sale.discountMode === 'amount' ? 'selected' : ''}>$</option><option value="percent" ${sale.discountMode === 'percent' ? 'selected' : ''}>%</option></select></div></div>
             ${A.field('discountReason', 'Reason', sale.discountReason, { attrs: 'id="odr" placeholder="e.g. floor model"' })}
@@ -166,10 +202,17 @@
               ${A.field('s_province', 'Province', sale.shipping.province || 'ON', { options: ref.provinces.map((p) => [p.code, p.name]), attrs: 'id="s_province"' })}
             </div>` : ''}
             ${A.field('taxProvince', 'Tax province', sale.taxProvince, { options: ref.provinces.map((p) => [p.code, `${p.code} · ${(p.taxes || []).map((x) => x.label).join(' + ')}`]), attrs: 'id="txp"' })}
-            ${A.field('taxExempt', 'Tax exempt', sale.taxExempt, { type: 'checkbox', attrs: 'id="txe"' })}
             ${A.field('notes', 'Notes on the order', sale.notes, { span: 2, attrs: 'id="nts"' })}
           </div>
         </details>
+        <div class="pos-tax">
+          <div class="a-label">Tax</div>
+          <div class="pos-seg" role="group" aria-label="Tax">
+            <button type="button" data-tax="on" class="${sale.taxExempt ? '' : 'on'}">${A.esc(taxName)} ${rate}%</button>
+            <button type="button" data-tax="off" class="${sale.taxExempt ? 'on' : ''}">0% · Tax exempt</button>
+          </div>
+          ${sale.taxExempt ? `<input id="txr" class="pos-tax-reason" placeholder="Reason (required), e.g. status card no." value="${A.esc(sale.exemptReason || '')}">` : ''}
+        </div>
         <div class="a-totals">
           <div><span>Subtotal</span><span>${A.money(t.subtotal)}</span></div>
           ${t.discount ? `<div><span>Discount</span><span>−${A.money(t.discount)}</span></div>` : ''}
@@ -178,12 +221,19 @@
           <div class="big"><span>Total</span><span>${A.money(t.total)}</span></div>
         </div>
         <div class="pos-pay">
-          <div class="a-label">Payment</div>
-          ${sale.payments.map((p, i) => `<div class="pos-tender" data-pi="${i}"><select data-pf="method">${methods.map((m) => `<option value="${m}" ${p.method === m ? 'selected' : ''}>${A.label(m)}</option>`).join('')}</select><input type="number" step="0.01" min="0" data-pf="amount" value="${p.amount}"><input data-pf="reference" placeholder="Ref / last 4" value="${A.esc(p.reference || '')}"><button class="icon-x" data-prm>×</button></div>`).join('')}
-          <div class="pos-tender-add">${methods.slice(0, 4).map((m) => `<button class="btn btn-ghost btn-sm" data-add-pay="${m}">${A.label(m)}</button>`).join('')}<select id="pay-more"><option value="">More…</option>${methods.slice(4).map((m) => `<option value="${m}">${A.label(m)}</option>`).join('')}</select></div>
-          ${sale.payments.some((p) => p.method === 'cash') ? `<div class="a-inline small"><label>Cash given <input type="number" id="cash-given" min="0" step="0.01" style="width:7rem"></label><span id="change-due" class="muted"></span></div>` : ''}
+          <div class="a-label">Payment <span class="muted small">· tap a method, the amount due fills in. Add more for a split payment.</span></div>
+          <div class="pos-tender-add">${methods.slice(0, 4).map((m) => `<button type="button" class="pos-tbtn" data-add-pay="${m}">${A.label(m)}</button>`).join('')}${methods.length > 4 ? `<select id="pay-more" class="pos-tbtn"><option value="">More…</option>${methods.slice(4).map((m) => `<option value="${m}">${A.label(m)}</option>`).join('')}</select>` : ''}</div>
+          ${sale.payments.map((p, i) => `<div class="pos-tender" data-pi="${i}">
+            <select data-pf="method" aria-label="Method">${methods.map((m) => `<option value="${m}" ${p.method === m ? 'selected' : ''}>${A.label(m)}</option>`).join('')}</select>
+            <div class="pos-amt"><span>$</span><input type="number" inputmode="decimal" step="0.01" min="0" data-pf="amount" value="${p.amount}" aria-label="Amount"></div>
+            ${t.balance > 0.004 ? `<button type="button" class="link-btn small" data-rest title="Add the rest owing to this payment">+ rest</button>` : '<span></span>'}
+            <input data-pf="reference" placeholder="${p.method === 'cash' ? 'Note' : 'Ref / last 4'}" value="${A.esc(p.reference || '')}" aria-label="Reference">
+            <button type="button" class="icon-x" data-prm aria-label="Remove payment">×</button></div>`).join('')}
+          ${cashIn > 0 ? `<div class="pos-cash"><label>Cash received <div class="pos-amt"><span>$</span><input type="number" inputmode="decimal" id="cash-given" min="0" step="0.01" value="${given.toFixed(2)}"></div></label>
+            <div class="pos-quick">${quick.map((q) => `<button type="button" data-cash="${q}">${q === cashIn ? 'Exact' : A.money(q)}</button>`).join('')}</div>
+            <div id="change-due" class="pos-change">${given - cashIn >= 0.005 ? `Change due: <b>${A.money(given - cashIn)}</b>` : given < cashIn - 0.004 ? `${A.money(cashIn - given)} short` : 'No change'}</div></div>` : ''}
           <div class="pos-balance ${t.balance > 0.004 ? 'due' : 'ok'}">${t.balance > 0.004 ? `${t.paid > 0 ? 'Balance owing' : 'To pay'}: <b>${A.money(t.balance)}</b>` : t.balance < -0.004 ? `Overpaid by ${A.money(-t.balance)}. Lower a payment.` : 'Paid in full'}</div>
-          ${A.field('allowBackorder', 'Special order (sell even if not in stock)', sale.allowBackorder, { type: 'checkbox', attrs: 'id="bo"' })}
+          ${short.length ? `<div class="pos-special-note">${short.length === 1 ? '1 item is' : `${short.length} items are`} not in the stock count. They will be sold as a <b>special sale</b> and stock goes below zero until you recount it in Inventory.</div>` : ''}
           <div class="pos-actions"><button class="btn btn-ghost" id="pos-clear">Clear</button><button class="btn btn-primary btn-lg" id="pos-done" ${t.balance < -0.004 ? 'disabled' : ''}>${t.paid > 0 && t.balance > 0.004 ? 'Save with deposit' : t.paid === 0 ? 'Save as unpaid order' : 'Complete sale'}</button></div>
         </div>` : ''}`;
       bindCart(t);
@@ -241,24 +291,36 @@
       ['address', 'city', 'postal'].forEach((k) => on(`#s_${k}`, 'change', (e) => { sale.shipping[k] = e.target.value; save(); }));
       on('#s_province', 'change', (e) => { sale.shipping.province = e.target.value; sale.taxProvince = e.target.value; redraw(); });
       on('#txp', 'change', (e) => { sale.taxProvince = e.target.value; redraw(); });
-      on('#txe', 'change', (e) => { sale.taxExempt = e.target.checked; redraw(); });
+      cart.querySelectorAll('[data-tax]').forEach((b) => b.addEventListener('click', () => { sale.taxExempt = b.dataset.tax === 'off'; redraw(); if (sale.taxExempt) cart.querySelector('#txr')?.focus(); }));
+      on('#txr', 'change', (e) => { sale.exemptReason = e.target.value; save(); });
       on('#nts', 'change', (e) => { sale.notes = e.target.value; save(); });
-      on('#bo', 'change', (e) => { sale.allowBackorder = e.target.checked; save(); });
 
       /* payments */
-      const addPay = (m) => { if (!m) return; const due = Math.max(0, totals().balance); sale.payments.push({ method: m, amount: due.toFixed(2), reference: '' }); redraw(); };
+      const addPay = (m) => {
+        if (!m) return;
+        const due = Math.max(0, totals().balance);
+        if (due < 0.005 && sale.payments.length === 1 && sale.payments[0].method !== m) { sale.payments[0].method = m; sale.cashGiven = null; redraw(); return; }
+        if (due < 0.005) { A.toast('The sale is already fully paid. Lower a payment first to split it.'); return; }
+        sale.payments.forEach((x) => { x.auto = false; });
+        sale.payments.push({ method: m, amount: due.toFixed(2), reference: '', auto: true }); sale.cashGiven = null; redraw();
+      };
       cart.querySelectorAll('[data-add-pay]').forEach((b) => b.addEventListener('click', () => addPay(b.dataset.addPay)));
       on('#pay-more', 'change', (e) => addPay(e.target.value));
       cart.querySelectorAll('.pos-tender').forEach((el) => {
         const p = sale.payments[+el.dataset.pi];
-        el.querySelectorAll('[data-pf]').forEach((i) => i.addEventListener('change', () => { p[i.dataset.pf] = i.dataset.pf === 'amount' ? Math.max(0, +i.value || 0).toFixed(2) : i.value; redraw(); }));
-        el.querySelector('[data-prm]').addEventListener('click', () => { sale.payments.splice(+el.dataset.pi, 1); redraw(); });
+        el.querySelectorAll('[data-pf]').forEach((i) => i.addEventListener('change', () => { p[i.dataset.pf] = i.dataset.pf === 'amount' ? Math.max(0, +i.value || 0).toFixed(2) : i.value; if (i.dataset.pf === 'amount') p.auto = false; if (i.dataset.pf !== 'reference') sale.cashGiven = null; redraw(); }));
+        el.querySelector('[data-prm]').addEventListener('click', () => { sale.payments.splice(+el.dataset.pi, 1); sale.cashGiven = null; redraw(); });
+        const rest = el.querySelector('[data-rest]');
+        if (rest) rest.addEventListener('click', () => { p.amount = A.round2(+p.amount + Math.max(0, totals().balance)).toFixed(2); sale.cashGiven = null; redraw(); });
       });
-      on('#cash-given', 'input', (e) => {
+      const showChange = () => {
         const cash = sale.payments.filter((p) => p.method === 'cash').reduce((n, p) => n + +p.amount, 0);
-        const change = A.round2((+e.target.value || 0) - cash);
-        cart.querySelector('#change-due').innerHTML = change >= 0 ? `Change due: <b>${A.money(change)}</b>` : `${A.money(-change)} short`;
-      });
+        const change = A.round2((+sale.cashGiven || 0) - cash);
+        const el = cart.querySelector('#change-due'); if (!el) return;
+        el.innerHTML = change >= 0.005 ? `Change due: <b>${A.money(change)}</b>` : change <= -0.005 ? `${A.money(-change)} short` : 'No change';
+      };
+      on('#cash-given', 'input', (e) => { sale.cashGiven = e.target.value === '' ? null : +e.target.value; save(); showChange(); });
+      cart.querySelectorAll('[data-cash]').forEach((b) => b.addEventListener('click', () => { sale.cashGiven = +b.dataset.cash; cart.querySelector('#cash-given').value = (+b.dataset.cash).toFixed(2); save(); showChange(); }));
 
       on('#pos-clear', 'click', async () => { if (await A.confirm('Clear this sale?', 'All items, the customer and payments are removed from the screen.', { okLabel: 'Clear' })) { sale = blank(); sale.taxProvince = store.taxProvince || 'ON'; redraw(); } });
       on('#pos-done', 'click', (e) => complete(e.currentTarget, t));
@@ -266,6 +328,7 @@
 
     async function complete(btn, t) {
       if (delivers() && !(sale.shipping.address || '').trim()) { A.toast('Enter the delivery address.', 'error'); return; }
+      if (sale.taxExempt && !(sale.exemptReason || '').trim()) { A.toast('Enter the reason the sale is tax exempt.', 'error'); view.querySelector('#txr')?.focus(); return; }
       if (t.paid === 0 && !sale.customer && !(await A.confirm('Save an unpaid sale?', 'No payment and no customer are recorded. You can take payment later from the order page.', { okLabel: 'Save' }))) return;
       const c = sale.customer;
       const payload = {
@@ -275,7 +338,8 @@
         items: sale.lines.map((l) => ({ variantId: l.variantId, qty: l.qty, options: l.options, ...(l.unitOverride != null ? { unitPrice: +l.unitOverride } : {}), discount: +l.discount || 0 })),
         orderDiscount: t.discount, discountReason: sale.discountReason, fulfilment: sale.fulfilment,
         deliveryFee: delivers() && sale.deliveryFee != null ? +sale.deliveryFee : null, removal: sale.removal,
-        taxProvince: sale.taxProvince, taxExempt: sale.taxExempt, allowBackorder: sale.allowBackorder, notes: sale.notes,
+        taxProvince: sale.taxProvince, taxExempt: sale.taxExempt, allowBackorder: sale.allowBackorder || shortLines().length > 0,
+        notes: [sale.notes, sale.taxExempt ? `Tax exempt: ${sale.exemptReason.trim()}` : '', shortLines().length ? 'Special sale: sold beyond the stock count' : ''].filter(Boolean).join('\n'),
         payments: sale.payments.filter((p) => +p.amount > 0).map((p) => ({ method: p.method, amount: +p.amount, reference: p.reference })),
       };
       A.busy(btn, true, 'Saving…');

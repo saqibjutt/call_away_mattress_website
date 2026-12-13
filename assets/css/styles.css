@@ -603,3 +603,12 @@ img, svg { max-width: 100%; }
 }
 @media (max-width: 900px) { .nav-open .site-header { z-index: 100; } }
 @media (max-width: 360px) { .drawer-head .brand small { display: none; } }
+
+/* WhatsApp floating button */
+.wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 65; display: inline-flex; align-items: center; gap: .5rem; background: #25d366; color: #fff; text-decoration: none; border-radius: 999px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.22); font: 600 .95rem var(--font-body); transition: transform .2s, box-shadow .2s; }
+.wa-float:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,.26); }
+.wa-float span { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .3s, padding .3s; }
+@media (hover: hover) and (min-width: 900px) { .wa-float:hover span { max-width: 180px; padding-right: .4rem; } }
+.nav-open .wa-float { display: none; }
+@media (max-width: 640px) { .wa-float { right: 14px; bottom: 14px; padding: 11px; } }
+@media print { .wa-float { display: none !important; } }

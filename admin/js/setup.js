@@ -265,6 +265,21 @@
           ${A.field('footerNote', 'Footer note', st.footerNote, { span: 2 })}
           <div class="a-actions span-2"><button class="btn btn-dark">Save store details</button></div></div></form>`;
         body.querySelector('#sf').addEventListener('submit', async (e) => { e.preventDefault(); await A.run(() => saveSetting('store', { ...st, ...A.formData(e.target) }), 'Store details saved'); });
+        const wa = { enabled: false, phone: '', message: 'Hi! I have a question about a mattress.', ...(ref.settings.whatsapp || {}) };
+        body.insertAdjacentHTML('beforeend', `<form class="a-card" id="wf"><h3>WhatsApp chat button</h3>
+          <p class="muted small">Shows a green WhatsApp button in the corner of every page of the website. Shoppers tap it to message you.</p><div class="a-form">
+          ${A.field('enabled', 'Show the WhatsApp button on the website', wa.enabled, { type: 'checkbox', span: 2 })}
+          ${A.field('phone', 'WhatsApp number', wa.phone, { attrs: 'inputmode="tel" placeholder="+1 905 555 0000"', hint: 'Include the country code. +1 for Canada.' })}
+          ${A.field('message', 'Starting message (optional)', wa.message, { hint: 'Pre-filled in the chat. The shopper can change it.' })}
+          <div class="a-actions span-2"><button class="btn btn-dark">Save WhatsApp button</button></div></div></form>`);
+        body.querySelector('#wf').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const f = A.formData(e.target);
+          const digits = (f.phone || '').replace(/\D/g, '');
+          if (f.enabled && (digits.length < 10 || digits.length > 15)) { A.toast('Enter the WhatsApp number with its country code, e.g. +1 905 555 0000.', 'error'); e.target.phone.focus(); return; }
+          const value = { enabled: !!f.enabled, phone: (f.phone || '').trim(), message: (f.message || '').trim() };
+          await A.run(() => A.q(A.sb.from('site_settings').upsert({ key: 'whatsapp', value, is_public: true }, { onConflict: 'key' })).then(() => { A.state.ref = null; ref.settings.whatsapp = value; }), value.enabled ? 'WhatsApp button is on. The website shows it within a minute.' : 'WhatsApp button saved (hidden on the website)');
+        });
       },
       delivery() {
         body.innerHTML = `<form class="a-card" id="df"><h3>Delivery fees</h3><div class="a-form three">
