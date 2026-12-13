@@ -435,22 +435,96 @@
 
   /* ================= STAFF ================= */
   A.route('staff', async (view) => {
-    const people = await A.q(A.sb.from('profiles').select('*').order('created_at'));
+    const people = (await A.run(() => A.rpc('admin_list_users'))) || [];
     const me = A.state.profile.id;
-    view.innerHTML = `<div class="a-grid-2 wide-left">
-      <section class="a-card flush"><table class="a-table"><thead><tr><th>Person</th><th>Role</th><th>Joined</th></tr></thead><tbody>
-      ${people.map((p) => `<tr><td><b>${A.esc(p.full_name || p.email)}</b><div class="muted small">${A.esc(p.email)}</div></td>
-        <td>${p.id === me ? `${A.pill(p.role)} <span class="muted small">(you)</span>` : `<select data-id="${p.id}">${['customer', 'staff', 'admin'].map((r) => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${A.label(r === 'customer' ? 'no access' : r)}</option>`).join('')}</select>`}</td>
-        <td class="small">${A.date(p.created_at, false)}</td></tr>`).join('')}
-      </tbody></table></section>
-      <section class="a-card"><h3>Add a team member</h3>
-        <ol class="a-steps"><li>In Supabase, open <b>Authentication → Users → Add user</b>. Enter their email and a password, and tick <b>Auto Confirm User</b>. (Or use <b>Send invitation</b>.)</li>
-        <li>Refresh this page. They appear in the list with no access.</li><li>Set their role: <b>Staff</b> can use the POS, orders, customers and stock. <b>Admin</b> can also change products, prices, content and settings.</li></ol>
-        <p class="muted small">Tip: in Supabase, Authentication → Sign In / Providers, turn off "Allow new users to sign up" so only people you add can create accounts.</p>
-      </section></div>`;
-    view.querySelectorAll('select[data-id]').forEach((s) => s.addEventListener('change', async () => {
-      await A.run(() => A.q(A.sb.from('profiles').update({ role: s.value }).eq('id', s.dataset.id)), 'Role updated');
-    }));
+    const ROLE = { admin: 'Admin', staff: 'Staff', customer: 'No access' };
+    const genPass = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'; const r = crypto.getRandomValues(new Uint32Array(10)); return [...r].map((n) => c[n % c.length]).join(''); };
+    const roleHelp = '<b>Staff</b> can use the POS, orders, customers, deliveries, stock and reports. <b>Admin</b> can also change products, prices, sales, website content, settings and the team.';
+    const status = (p) => (!p.active ? '<span class="a-pill a-pill-muted">Access off</span>' : p.role === 'customer' ? '<span class="a-pill a-pill-muted">No access</span>' : `<span class="a-pill ${p.role === 'admin' ? 'a-pill-navy' : 'a-pill-info'}">${ROLE[p.role]}</span>`);
+    view.innerHTML = `<div class="a-toolbar"><p class="muted small" style="margin:0">Everyone who can sign in to this admin. ${roleHelp}</p><span class="spacer"></span><button class="btn btn-primary btn-sm" id="st-new">+ Add team member</button></div>
+      <div class="a-card flush"><table class="a-table"><thead><tr><th>Person</th><th>Access</th><th>Last sign-in</th><th></th></tr></thead><tbody>
+      ${people.map((p) => `<tr class="click" data-id="${p.id}"><td><b>${A.esc(p.fullName || p.email)}</b>${p.id === me ? ' <span class="muted small">(you)</span>' : ''}<div class="muted small">${A.esc(p.email)}${p.phone ? ` · ${A.esc(p.phone)}` : ''}</div></td>
+        <td>${status(p)}</td><td class="small">${p.lastSignIn ? A.date(p.lastSignIn) : '<span class="muted">Never</span>'}</td><td class="num"><button class="btn btn-ghost btn-sm">Manage</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted center">No team members yet.</td></tr>'}
+      </tbody></table></div>`;
+
+    const passField = (name, label) => `<div class="a-field span-2"><label for="f-${name}">${label}</label><div class="a-inline st-pass"><input name="${name}" id="f-${name}" type="text" minlength="8" required autocomplete="new-password" value="${genPass()}"><button type="button" class="btn btn-ghost btn-sm" data-gen>New</button><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy</button></div><small>At least 8 characters. A strong one is filled in for you; you can type your own.</small></div>`;
+    const bindPass = (root) => {
+      root.querySelector('[data-gen]').addEventListener('click', () => { root.querySelector('[name$=password]').value = genPass(); });
+      root.querySelector('[data-copy]').addEventListener('click', async () => { try { await navigator.clipboard.writeText(root.querySelector('[name$=password]').value); A.toast('Password copied'); } catch { A.toast('Select the password and copy it.'); } });
+    };
+    const shareBox = (email, pass) => `<div class="st-share"><p><b>Share these sign-in details with them:</b></p>
+      <p>Website: <b>${A.esc(location.origin + location.pathname)}</b><br>Email: <b>${A.esc(email)}</b><br>Password: <b>${A.esc(pass)}</b></p>
+      <button type="button" class="btn btn-ghost btn-sm" data-copy-all>Copy all</button></div>`;
+    const bindShare = (root, email, pass) => root.querySelector('[data-copy-all]').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(`Call Away admin\n${location.origin + location.pathname}\nEmail: ${email}\nPassword: ${pass}`); A.toast('Copied'); } catch { A.toast('Select the text and copy it.'); }
+    });
+
+    const add = () => {
+      const m = A.modal('Add team member', `<form class="a-form" id="stf">
+        ${A.field('full_name', 'Full name', '', { attrs: 'required maxlength="80"' })}
+        ${A.field('phone', 'Phone (optional)', '', { attrs: 'inputmode="tel"' })}
+        ${A.field('email', 'Email (they sign in with this)', '', { type: 'email', attrs: 'required', span: 2 })}
+        <div class="a-field span-2"><label>Access</label><div class="pos-seg st-role"><button type="button" data-r="staff" class="on">Staff</button><button type="button" data-r="admin">Admin</button></div><small>${roleHelp}</small></div>
+        ${passField('password', 'Password')}
+        <div class="a-actions span-2"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-dark">Create account</button></div></form>`, { wide: true });
+      const f = m.el.querySelector('#stf'); let role = 'staff';
+      f.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { role = b.dataset.r; f.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      bindPass(f);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = A.formData(f);
+        const btn = f.querySelector('.btn-dark'); A.busy(btn, true, 'Creating…');
+        const r = await A.run(() => A.rpc('admin_create_user', { p_email: d.email, p_password: d.password, p_full_name: d.full_name, p_role: role, p_phone: d.phone || null }));
+        A.busy(btn, false);
+        if (!r) return;
+        m.el.querySelector('.a-modal-body').innerHTML = `<div class="pos-done"><div class="tick">✓</div><h2>${A.esc(d.full_name)} can now sign in</h2><p class="muted">as ${role === 'admin' ? 'an Admin' : 'Staff'}.</p>${shareBox(r.email, d.password)}
+          <div class="a-actions center"><button class="btn btn-primary" data-done>Done</button></div></div>`;
+        bindShare(m.el, r.email, d.password);
+        m.el.querySelector('[data-done]').addEventListener('click', () => { m.close(); A.go('#/staff'); });
+      });
+    };
+
+    const manage = (p) => {
+      const self = p.id === me;
+      const m = A.modal(p.fullName || p.email, `<form class="a-form" id="stm">
+        ${A.field('full_name', 'Full name', p.fullName || '')}
+        ${A.field('phone', 'Phone', p.phone || '', { attrs: 'inputmode="tel"' })}
+        <div class="a-field span-2"><label>Email</label><input value="${A.esc(p.email)}" readonly></div>
+        <div class="a-field span-2"><label>Access</label>${self ? '<p class="muted small" style="margin:.2rem 0">You are an Admin. Another admin can change your access.</p>' : `<div class="pos-seg st-role three">${['staff', 'admin', 'customer'].map((r) => `<button type="button" data-r="${r}" class="${p.role === r ? 'on' : ''}">${ROLE[r]}</button>`).join('')}</div>`}<small>${roleHelp}</small></div>
+        <div class="a-actions span-2"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-dark">Save changes</button></div></form>
+        <div class="st-more">
+          <div id="st-pwbox"><b>Password</b><p class="muted small">Set a new password if they forgot theirs.</p><button type="button" class="btn btn-ghost btn-sm" id="st-pw">Set new password</button></div>
+          ${self ? '' : `<div><b>${p.active ? 'Turn off access' : 'Access is off'}</b><p class="muted small">${p.active ? 'Signs them out and stops them signing in. Their sales and history stay.' : 'They cannot sign in. Turn it back on any time.'}</p><button type="button" class="btn ${p.active ? 'btn-danger' : 'btn-dark'} btn-sm" id="st-act">${p.active ? 'Turn off access' : 'Turn access back on'}</button></div>`}
+        </div>`, { wide: true });
+      let role = p.role;
+      m.el.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { role = b.dataset.r; m.el.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      m.el.querySelector('#stm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = A.formData(e.target);
+        const ok = await A.run(() => A.rpc('admin_update_user', { p_id: p.id, p_full_name: d.full_name, p_role: self ? 'admin' : role, p_phone: d.phone || null }), 'Saved');
+        if (ok !== undefined) { m.close(); A.go('#/staff'); }
+      });
+      m.el.querySelector('#st-pw').addEventListener('click', () => {
+        const box = m.el.querySelector('#st-pwbox');
+        box.innerHTML = `<form class="a-form" id="stp">${passField('new_password', 'New password')}<div class="a-actions span-2"><button class="btn btn-dark btn-sm">Save new password</button></div></form>`;
+        const f = box.querySelector('#stp'); bindPass(f);
+        f.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const pass = f.new_password.value;
+          const ok = await A.run(() => A.rpc('admin_set_password', { p_id: p.id, p_password: pass }), 'Password changed');
+          if (ok !== undefined) { box.innerHTML = shareBox(p.email, pass); bindShare(box, p.email, pass); }
+        });
+      });
+      const act = m.el.querySelector('#st-act');
+      if (act) act.addEventListener('click', async () => {
+        if (p.active && !(await A.confirm(`Turn off access for ${p.fullName || p.email}?`, 'They are signed out and cannot sign in until you turn access back on.', { okLabel: 'Turn off access', danger: true }))) return;
+        const ok = await A.run(() => A.rpc('admin_set_active', { p_id: p.id, p_active: !p.active }), p.active ? 'Access turned off' : 'Access turned back on');
+        if (ok !== undefined) { m.close(); A.go('#/staff'); }
+      });
+    };
+
+    view.querySelector('#st-new').addEventListener('click', add);
+    view.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => manage(people.find((x) => x.id === tr.dataset.id))));
   });
 
   /* ================= SUBSCRIBERS ================= */

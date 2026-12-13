@@ -357,3 +357,13 @@ select.pos-tbtn { appearance: auto; }
   .pos-line-edit input { min-height: 40px; }
 }
 .pos.cart-in-view .pos-jump { display: none !important; }
+
+/* Staff & access */
+.st-pass { display: flex; gap: .4rem; } .st-pass input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .03em; }
+.st-role.three { grid-template-columns: 1fr 1fr 1fr; }
+.st-share { background: #f4f1ea; border-radius: 12px; padding: .9rem 1rem; text-align: left; margin: 1rem 0; word-break: break-word; }
+.st-share p { margin: 0 0 .5rem; }
+.st-more { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.st-more p { margin: .2rem 0 .5rem; }
+@media (max-width: 560px) { .st-more { grid-template-columns: 1fr; } }
+.st-more #stp { grid-template-columns: 1fr; }

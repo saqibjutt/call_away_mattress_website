@@ -35,7 +35,7 @@ window.CAM = window.CAM || {};
   function friendly(error) {
     const m = (error && (error.message || error.error_description)) || 'Something went wrong.';
     if (error && (error.code === 'PGRST202' || error.code === '42P01' || error.code === 'PGRST205' || /schema cache/i.test(m))) {
-      return 'The database is not set up yet. Run supabase/setup.sql in the Supabase SQL editor.';
+      return 'The store system is still being set up. Please try again later or contact the store admin.';
     }
     if (error && error.code === '42501') return 'You do not have permission to do that.';
     if (error && error.code === '23505') return 'That already exists (duplicate). ' + (error.details || '');
@@ -230,7 +230,7 @@ window.CAM = window.CAM || {};
           ${A.field('password', 'Password', '', { type: 'password', attrs: 'required autocomplete="current-password"' })}
           <button class="btn btn-primary btn-block">Sign in</button>
           <button type="button" class="link-btn small" id="forgot">Forgot password?</button>
-          <p class="small muted" style="margin:1rem 0 0">Staff accounts are created by an admin in Supabase. <a href="../index.html">Back to the website</a></p>
+          <p class="small muted" style="margin:1rem 0 0">Accounts are created by the store admin. <a href="../index.html">Back to the website</a></p>
         </form>
       </div>`;
     const form = document.getElementById('login');
@@ -273,10 +273,15 @@ window.CAM = window.CAM || {};
       await A.sb.auth.signOut();
       return;
     }
+    if (profile && profile.active === false) {
+      await A.sb.auth.signOut();
+      loginScreen('Your access to the admin has been turned off. Please talk to the store admin.');
+      return;
+    }
     if (!profile || !['staff', 'admin'].includes(profile.role)) {
       const email = session.user.email;
       await A.sb.auth.signOut();
-      loginScreen(`<b>${A.esc(email)}</b> is signed up but does not have admin access yet. An admin can give access in Staff &amp; access, or run this in the Supabase SQL editor:<code>update public.profiles set role = 'admin' where email = '${A.esc(email)}';</code>`);
+      loginScreen(`<b>${A.esc(email)}</b> does not have access to the admin yet. Ask the store admin to give you access in Staff &amp; access.`);
       return;
     }
     A.state.profile = profile;

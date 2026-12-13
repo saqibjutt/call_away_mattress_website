@@ -13,6 +13,7 @@ schema = (ROOT / 'supabase/tools/schema.sql').read_text()
 phase3 = (ROOT / 'supabase/tools/phase3.sql').read_text()
 payments = (ROOT / 'supabase/tools/payments.sql').read_text()
 sales = (ROOT / 'supabase/tools/sales.sql').read_text()
+staff = (ROOT / 'supabase/tools/staff.sql').read_text()
 
 
 def q(v):
@@ -45,7 +46,7 @@ SIZE_CODES = {'twin': 'T', 'twin-xl': 'TXL', 'double': 'D', 'queen': 'Q', 'king'
 # Opening stock per size (placeholder counts; change them in Admin > Inventory).
 OPENING_STOCK = {'twin': 5, 'twin-xl': 4, 'double': 6, 'queen': 10, 'king': 6, 'cal-king': 3}
 
-out = [schema, phase3, payments, sales, '\n-- ---------------------------------------------------------------------',
+out = [schema, phase3, payments, sales, staff, '\n-- ---------------------------------------------------------------------',
        '-- 8. SEED DATA (current website content; only inserted if missing)',
        '-- ---------------------------------------------------------------------\n']
 
@@ -224,4 +225,7 @@ update public.site_settings
    set value = jsonb_set(value, '{receiptFooter}', to_jsonb('Thank you for shopping at Call Away Mattress & Furniture. Keep this receipt for your warranty.'::text))
  where key = 'pos' and coalesce(value ->> 'receiptFooter', '') in ('', 'Thank you for shopping at Call Away Mattress. Keep this receipt for your warranty.');
 """)
+(ROOT / 'supabase/update_staff.sql').write_text(
+    '-- Call Away Mattress & Furniture: Staff accounts update (add and manage staff logins from the admin).\n'
+    '-- Run this once in the Supabase SQL editor. Safe to run again.\n\n' + staff)
 print('wrote supabase/setup.sql', len('\n'.join(out)), 'bytes')
