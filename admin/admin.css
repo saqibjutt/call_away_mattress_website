@@ -332,6 +332,8 @@ body[data-view="pos"] .a-view { max-width: none; padding-bottom: 1rem; }
 .pos-seg button { border: 0; background: none; border-radius: 9px; padding: .65rem .5rem; font: 600 .9rem var(--font-body); color: var(--muted); cursor: pointer; min-height: 44px; }
 .pos-seg button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(11,42,85,.15); }
 .pos-tax-reason { width: 100%; margin-top: .5rem; padding: .6rem .75rem; border: 1.5px solid #e5b98a; border-radius: 10px; font: inherit; font-size: .9rem; background: #fffaf3; }
+.pos-tax-hint { margin-top: .4rem; line-height: 1.4; }
+.pos-tax-hint .a-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent, #1d5fbf); text-decoration: underline; cursor: pointer; }
 .pos-tender-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: .4rem; margin: .4rem 0 .6rem; }
 .pos-tbtn { min-height: 46px; border: 1.5px solid var(--navy); background: #fff; color: var(--navy); border-radius: 12px; font: 600 .92rem var(--font-body); cursor: pointer; padding: .4rem .6rem; }
 .pos-tbtn:hover { background: var(--navy); color: #fff; }
