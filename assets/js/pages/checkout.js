@@ -77,7 +77,7 @@
         },
         cardCvc: () => /^\d{3,4}$/.test(data.cardCvc) || 'Enter 3 or 4 digits.',
       } : {},
-      3: { terms: () => data.terms || 'Please accept the terms to place your order.' },
+      3: { terms: () => data.terms || 'Please tick the box to accept the terms of sale.' },
     };
   }
 
@@ -85,10 +85,10 @@
     let ok = true; let first = null;
     for (const [k, fn] of Object.entries(validators()[step])) {
       const r = fn(); const el = root.querySelector(`[data-f="${k}"]`);
-      if (r !== true) { ok = false; if (el) { el.classList.add('invalid'); if (typeof r === 'string') el.querySelector('.error').textContent = r; first = first || el; } }
+      if (r !== true) { ok = false; if (el) { el.classList.add('invalid'); const msg = el.querySelector('.error'); if (typeof r === 'string' && msg) msg.textContent = r; first = first || el; } }
       else if (el) el.classList.remove('invalid');
     }
-    if (first) first.querySelector('input,select')?.focus();
+    if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.querySelector('input,select')?.focus({ preventScroll: true }); }
     return ok;
   }
 
@@ -162,8 +162,8 @@
       <div class="review-block"><div><h4>${data.delivery === 'pickup' ? 'Billing address' : 'Ship to'}</h4><p>${CAM.esc(data.address)}${data.apt ? ', ' + CAM.esc(data.apt) : ''}<br>${CAM.esc(data.city)}, ${prov.code} ${CAM.esc(data.postal.toUpperCase())}<br>Canada</p></div><button class="link-btn small" data-goto="1">Edit</button></div>
       <div class="review-block"><div><h4>Delivery</h4><p>${dl}${data.removal && data.delivery !== 'pickup' ? ' + old mattress removal' : ''}${data.delivery !== 'pickup' && data.window !== 'any' ? `<br><span class="muted small">Preferred: ${{ morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', weekend: 'Weekend' }[data.window]}</span>` : ''}</p></div><button class="link-btn small" data-goto="2">Edit</button></div>
       <div class="review-block"><div><h4>Payment</h4><p>${pay}</p></div><button class="link-btn small" data-goto="2">Edit</button></div>
-      <label class="check" data-f="terms" style="margin-top:1rem"><input type="checkbox" id="terms" ${data.terms ? 'checked' : ''}> I agree to the terms of sale.</label>
-      <div class="field" data-f="terms" style="margin:0"><span class="error">Please accept the terms to place your order.</span></div>
+      <div class="field terms-field" data-f="terms"><label class="check"><input type="checkbox" id="terms" ${data.terms ? 'checked' : ''}> I agree to the terms of sale.</label><span class="error">Please tick the box to accept the terms of sale.</span></div>
+      <div class="notice warn" id="place-error" role="alert" hidden></div>
       <div class="step-actions"><button class="link-btn" data-back>← Back</button><button class="btn btn-primary btn-lg" data-place>Place order · ${CAM.money(s.total)}</button></div>`;
   }
 
@@ -232,25 +232,39 @@
     form.querySelector('[data-place]')?.addEventListener('click', placeOrder);
   }
 
+  function showPlaceError(msg) {
+    const box = root.querySelector('#place-error');
+    if (box) { box.innerHTML = msg; box.hidden = false; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    CAM.toast(msg);
+  }
+
   async function placeOrder(e) {
+    const btn = e.currentTarget;
+    const errBox = root.querySelector('#place-error'); if (errBox) errBox.hidden = true;
     if (!validate(3)) return;
-    if (data.payment === 'card' && !validate(2)) { data.step = 2; render(); return; }
-    const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Placing order…';
-    const s = await summary();
-    let order;
+    if (data.payment === 'card' && Object.keys(validators()[2]).some((k) => validators()[2][k]() !== true)) {
+      data.step = 2; save(); render(); setTimeout(() => validate(2), 50); return;
+    }
+    btn.disabled = true; btn.textContent = 'Placing order…';
+    let s; let order;
     try {
-    order = await CAM.api.placeOrder({
-      promoCode: s.promo && s.discount ? s.promo.code : null,
-      customer: { email: data.email, phone: data.phone, firstName: data.firstName, lastName: data.lastName },
-      shipping: { address: data.address, apt: data.apt, city: data.city, province: data.province, postal: data.postal.toUpperCase(), notes: data.notes, country: 'CA' },
-      delivery: { method: data.delivery, removal: data.removal, window: data.window },
-      payment: { method: data.payment, last4: data.payment === 'card' ? data.cardNumber.replace(/\D/g, '').slice(-4) : null },
-      items: s.lines.map((l) => ({ productId: l.productId, name: l.product.name, sizeId: l.sizeId, options: l.options, qty: l.qty, unit: l.unit, total: l.total })),
-      totals: { subtotal: s.subtotal, discount: s.discount, delivery: s.deliveryFee, taxes: s.taxes, tax: s.tax, total: s.total },
-    });
+      s = await summary();
+      order = await CAM.api.placeOrder({
+        promoCode: s.promo && s.discount ? s.promo.code : null,
+        customer: { email: data.email, phone: data.phone, firstName: data.firstName, lastName: data.lastName },
+        shipping: { address: data.address, apt: data.apt, city: data.city, province: data.province, postal: data.postal.toUpperCase(), notes: data.notes, country: 'CA' },
+        delivery: { method: data.delivery, removal: data.removal, window: data.window },
+        payment: { method: data.payment, last4: data.payment === 'card' ? data.cardNumber.replace(/\D/g, '').slice(-4) : null },
+        items: s.lines.map((l) => ({ productId: l.productId, name: l.product.name, sizeId: l.sizeId, options: l.options, qty: l.qty, unit: l.unit, total: l.total })),
+        totals: { subtotal: s.subtotal, discount: s.discount, delivery: s.deliveryFee, taxes: s.taxes, tax: s.tax, total: s.total },
+      });
+      if (!order || !order.number) throw new Error('The store did not confirm the order.');
     } catch (err) {
-      btn.disabled = false; btn.textContent = 'Place order · ' + CAM.money(s.total);
-      CAM.toast(CAM.esc(err.message || 'We could not place your order. Please try again.'));
+      console.error(err);
+      btn.disabled = false; btn.textContent = 'Place order · ' + CAM.money(s ? s.total : 0);
+      const m = String((err && err.message) || '');
+      const friendly = /fetch|network|load failed/i.test(m) ? 'We could not reach the store. Check your connection and try again.' : m || 'We could not place your order. Please try again.';
+      showPlaceError(`<b>Your order was not placed.</b> ${CAM.esc(friendly)}`);
       return;
     }
     CAM.cart.clear();

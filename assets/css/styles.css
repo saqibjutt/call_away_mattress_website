@@ -508,3 +508,9 @@ table.spec tr:last-child td { border-bottom: 0; }
 .rc-thermal .rc-strong { font-weight: 600; }
 .rc-thermal .rc-note { margin: .5em 0 0; }
 .rc-thermal .rc-foot { margin-top: .6em; border-top: 1px dashed #111; }
+.terms-field { margin: 1rem 0 0; }
+.terms-field.invalid .check { color: var(--err); }
+.terms-field.invalid .check input { outline: 2px solid var(--err); outline-offset: 2px; }
+#place-error { margin-top: 1rem; }
+.terms-field .check input { width: 17px; height: 17px; min-height: 0; padding: 0; margin: 0; border: 0; box-shadow: none; flex: none; }
+.terms-field > label { margin: 0; }
