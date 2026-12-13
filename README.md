@@ -13,6 +13,7 @@ Plain HTML, CSS and JavaScript. No build step, no frameworks.
 - **Cart**: quantities, remove, promo codes (`SLEEP10`, `WELCOME50`), delivery estimate.
 - **Checkout**: shipping (all 13 provinces and territories, postal code checked against the province), delivery (standard, white glove, pickup, old mattress removal), payment UI (card, PayPal, Interac, financing), review, and order confirmation. Provincial GST/PST/HST/QST is calculated. **No real payment is taken.**
 - **Size guide** with inches and centimetres.
+- **Track your order** (`track.html`) and **customer reviews** on every product page.
 
 ## Backend, admin panel and POS (Supabase)
 
@@ -21,6 +22,7 @@ All products, prices, stock, content, orders and customers live in Supabase.
 - **Set up once:** open Supabase > SQL Editor, paste [`supabase/setup.sql`](supabase/setup.sql) and run it.
   Then create your user in Authentication > Users and run
   `update public.profiles set role = 'admin' where email = 'you@example.com';`
+- **Already ran it before Phase 3?** Run [`supabase/update_phase3.sql`](supabase/update_phase3.sql) once (order tracking, reviews, deliveries, reports).
 - **Admin and POS:** `/admin/` (for example https://saqibjutt.github.io/call_away_mattress_website/admin/).
 - **Connection:** `assets/js/config.js` (Supabase URL and publishable key).
 - Until the SQL has been run, the website keeps working from the bundled catalog.

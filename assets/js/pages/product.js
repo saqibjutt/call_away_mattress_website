@@ -68,7 +68,7 @@
         <div class="card-kicker">${CAM.esc(p.category)}</div>
         <h1>${CAM.esc(p.name)}</h1>
         <p class="muted" style="margin:0">${CAM.esc(p.tagline)}</p>
-        <div class="rating" style="margin-top:.5rem">${CAM.stars(p.rating)} <span>${p.rating} · ${p.reviewCount.toLocaleString('en-CA')} reviews</span></div>
+        <div class="rating" style="margin-top:.5rem">${CAM.stars(p.rating)} <span>${p.rating} · <a href="#reviews">${p.reviewCount.toLocaleString('en-CA')} review${p.reviewCount === 1 ? '' : 's'}</a></span></div>
         <div class="pdp-price"><span class="now">${CAM.money(unit)}</span>${was ? `<s>${CAM.money(was)}</s><span class="save">Save ${CAM.money(saving)}</span>` : ''}</div>
         <p class="small muted" style="margin-top:-.6rem">${size.label} · ${size.inches[0]} × ${size.inches[1]} in (${size.cm[0]} × ${size.cm[1]} cm) · or 12 payments of ${CAM.money(unit / 12)}</p>
 
@@ -141,10 +141,58 @@
 
   render();
 
+  /* ---------- Reviews ---------- */
+  const rv = document.createElement('section');
+  rv.className = 'reviews-block'; rv.id = 'reviews';
+  root.after(rv);
+  async function drawReviews() {
+    let data;
+    try { data = await CAM.api.getReviews(p.id); } catch { data = { count: 0, reviews: [] }; }
+    const n = +data.count || 0;
+    const bars = [5, 4, 3, 2, 1].map((k) => { const c = +((data.breakdown || {})[k] || 0); return `<div class="rv-bar"><span>${k}★</span><i><b style="width:${n ? (c / n) * 100 : 0}%"></b></i><span>${c}</span></div>`; }).join('');
+    rv.innerHTML = `<div class="section-head"><div><span class="eyebrow">Reviews</span><h2>What sleepers say</h2></div><button class="btn btn-ghost" id="rv-write">Write a review</button></div>
+      <div class="rv-grid">
+        <div class="card rv-summary">${n ? `<div class="rv-avg">${(+data.average).toFixed(1)}</div>${CAM.stars(+data.average)}<p class="muted small">${n} review${n === 1 ? '' : 's'}</p>${bars}` : '<p class="muted">No reviews yet. Be the first to share how you sleep on it.</p>'}</div>
+        <div class="rv-list">${(data.reviews || []).map((r) => `<article class="card rv">
+          <div class="rv-head">${CAM.stars(r.rating)}${r.verified ? '<span class="chip chip-soft">Verified buyer</span>' : ''}</div>
+          ${r.title ? `<h3>${CAM.esc(r.title)}</h3>` : ''}<p>${CAM.esc(r.body)}</p>
+          <cite>${CAM.esc(r.name)}${r.location ? ` · ${CAM.esc(r.location)}` : ''} · ${new Date(r.createdAt).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' })}</cite>
+          ${r.reply ? `<div class="rv-reply"><b>Call Away Mattress replied:</b> ${CAM.esc(r.reply)}</div>` : ''}</article>`).join('')}</div>
+      </div>
+      <form class="card rv-form" id="rv-form" hidden>
+        <h3>Review the ${CAM.esc(p.name)}</h3>
+        <div class="field"><label>Your rating</label><div class="rv-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((k) => `<button type="button" data-r="${k}" role="radio" aria-checked="false" aria-label="${k} star${k > 1 ? 's' : ''}">★</button>`).join('')}</div></div>
+        <div class="rv-row"><div class="field"><label for="rv-name">Name</label><input id="rv-name" required maxlength="60"></div><div class="field"><label for="rv-loc">City (optional)</label><input id="rv-loc" maxlength="60" placeholder="Toronto, ON"></div></div>
+        <div class="field"><label for="rv-title">Title (optional)</label><input id="rv-title" maxlength="120"></div>
+        <div class="field"><label for="rv-body">Your review</label><textarea id="rv-body" rows="4" required minlength="10" maxlength="2000"></textarea></div>
+        <div class="rv-row"><div class="field"><label for="rv-email">Email (optional)</label><input id="rv-email" type="email"></div><div class="field"><label for="rv-order">Order number (optional)</label><input id="rv-order" placeholder="CAM-100123"></div></div>
+        <p class="small muted">Add the email and order number you bought with to get a "Verified buyer" badge. Reviews appear after a quick check by our team.</p>
+        <button class="btn btn-primary">Submit review</button>
+      </form>`;
+    const form = rv.querySelector('#rv-form');
+    let rating = 0;
+    rv.querySelector('#rv-write').addEventListener('click', () => { form.hidden = !form.hidden; if (!form.hidden) form.querySelector('#rv-name').focus(); });
+    form.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
+      rating = +b.dataset.r;
+      form.querySelectorAll('[data-r]').forEach((x) => { x.classList.toggle('on', +x.dataset.r <= rating); x.setAttribute('aria-checked', +x.dataset.r === rating); });
+    }));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!rating) { CAM.toast('Please choose a star rating.'); return; }
+      const btn = form.querySelector('.btn-primary'); btn.disabled = true;
+      const v = (id) => form.querySelector(id).value;
+      try {
+        await CAM.api.submitReview({ productId: p.id, rating, name: v('#rv-name'), location: v('#rv-loc'), title: v('#rv-title'), body: v('#rv-body'), email: v('#rv-email'), orderNumber: v('#rv-order') });
+        form.innerHTML = '<h3>Thank you!</h3><p class="muted">Your review will appear here once our team has checked it.</p>';
+      } catch (err) { CAM.toast(CAM.esc(err.message)); btn.disabled = false; }
+    });
+  }
+  drawReviews();
+
   // Related: other type first (mattress -> beds and vice versa), then same type.
   const others = await CAM.api.getProducts();
   const related = others.filter((x) => x.id !== p.id && x.type !== p.type).slice(0, 2)
     .concat(others.filter((x) => x.id !== p.id && x.type === p.type).sort((a, b) => b.rating - a.rating).slice(0, 2));
   document.getElementById('related').innerHTML = related.map(CAM.productCard).join('');
-  CAM.reveal(document.querySelector('main > section'));
+  CAM.reveal(document.getElementById('related').parentElement);
 })(window.CAM);

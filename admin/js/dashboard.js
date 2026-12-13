@@ -11,13 +11,13 @@
     const grid = [0, 0.5, 1].map((f) => `<line x1="${padL}" x2="${W}" y1="${y(top * f)}" y2="${y(top * f)}" class="grid"/><text x="${padL - 8}" y="${y(top * f) + 4}" text-anchor="end" class="axis">${A.money(top * f).replace('.00', '')}</text>`).join('');
     const bars = days.map((d, i) => {
       const x = padL + i * bw + 3, w = Math.max(4, bw - 6), h = Math.max(0, y(0) - y(+d.sales));
-      const label = new Date(d.day + 'T12:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+      const label = new Date(String(d.day).slice(0, 10) + 'T12:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
       const r = Math.min(4, w / 2, h);
       const path = h > 0 ? `M${x},${y(0)} V${y(0) - h + r} Q${x},${y(0) - h} ${x + r},${y(0) - h} H${x + w - r} Q${x + w},${y(0) - h} ${x + w},${y(0) - h + r} V${y(0)} Z` : '';
       return `<g class="bar" data-tip="${A.esc(label)}: ${A.money(d.sales)} · ${d.orders} order${d.orders === 1 ? '' : 's'}">
         <rect x="${padL + i * bw}" y="${padT}" width="${bw}" height="${H - padT - padB}" fill="transparent"/>
         ${path ? `<path d="${path}"/>` : ''}
-        ${i % 2 === days.length % 2 ? '' : `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" class="axis">${A.esc(label)}</text>`}</g>`;
+        ${(days.length - 1 - i) % Math.max(1, Math.ceil(days.length / 7)) ? '' : `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" class="axis">${A.esc(label)}</text>`}</g>`;
     }).join('');
     return `<div class="a-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales for the last 14 days">${grid}${bars}</svg><div class="a-tip" hidden></div></div>`;
   }
@@ -32,6 +32,9 @@
       });
     });
   }
+
+  A.salesChart = salesChart;
+  A.bindTips = bindTips;
 
   A.route('dashboard', async (view) => {
     const d = await A.rpc('admin_dashboard');

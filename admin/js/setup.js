@@ -173,6 +173,7 @@
     const st = ref.settings.store || {};
     const sh = ref.settings.shipping || {};
     const pos = ref.settings.pos || {};
+    const dl = ref.settings.delivery || { slots: [], drivers: [], maxPerSlot: 4 };
     const provinces = JSON.parse(JSON.stringify(ref.provinces));
     const sizes = JSON.parse(JSON.stringify(ref.sizes));
     view.innerHTML = `
@@ -206,6 +207,10 @@
             <td>${(p.taxes || []).map((t, j) => `<span class="a-taxrow" data-j="${j}"><input data-t="label" value="${A.esc(t.label)}" size="9"> <input data-t="rate" type="number" step="0.001" min="0" value="${A.round2(t.rate * 100 * 1000) / 1000}" size="5">%</span>`).join(' ')}
               <button type="button" class="link-btn small" data-addtax>+ tax</button></td>
             <td><input data-r type="number" min="0" step="0.01" value="${p.remote_surcharge}" size="6"></td></tr>`).join('')}</tbody></table></div>
+          <h3 style="margin-top:1.5rem">Delivery booking</h3><div class="a-form">
+            ${A.field('slots', 'Time slots (one per line)', (dl.slots || []).join('\n'), { type: 'textarea' })}
+            ${A.field('drivers', 'Drivers / crews (one per line)', (dl.drivers || []).join('\n'), { type: 'textarea' })}
+            ${A.field('maxPerSlot', 'Deliveries per slot (warning only)', dl.maxPerSlot, { type: 'number', attrs: 'min="1"' })}</div>
           <div class="a-actions"><button class="btn btn-dark">Save delivery and tax</button></div></form>`;
         const read = () => body.querySelectorAll('tr[data-i]').forEach((tr) => {
           const p = provinces[+tr.dataset.i];
@@ -218,6 +223,7 @@
           const f = A.formData(e.target);
           await A.run(async () => {
             await saveSetting('shipping', { ...sh, standardFee: f.standardFee ?? 0, whiteGlove: f.whiteGlove ?? 0, removal: f.removal ?? 0 });
+            await saveSetting('delivery', { ...dl, slots: A.lines(body.querySelector('[name=slots]').value), drivers: A.lines(body.querySelector('[name=drivers]').value), maxPerSlot: f.maxPerSlot || 4 });
             await A.q(A.sb.from('provinces').upsert(provinces.map((p) => ({ code: p.code, name: p.name, taxes: p.taxes, remote_surcharge: p.remote_surcharge, sort_order: p.sort_order }))));
           }, 'Delivery and tax saved');
         });

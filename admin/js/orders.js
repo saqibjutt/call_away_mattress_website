@@ -149,6 +149,10 @@
             <p>${A.esc(DELIVERY[row.delivery_method] || row.delivery_method)}${row.delivery_window ? ` · ${A.esc(row.delivery_window)}` : ''}${row.removal ? '<br>Old mattress removal' : ''}</p>
             ${sh.address ? `<p>${A.esc(sh.address)}${sh.apt ? `, ${A.esc(sh.apt)}` : ''}<br>${A.esc(sh.city || '')}, ${A.esc(sh.province || '')} ${A.esc(sh.postal || '')}</p>` : ''}
             ${row.notes ? `<p class="small"><b>Customer note:</b> ${A.esc(row.notes)}</p>` : ''}
+            ${['standard', 'white-glove', 'delivery'].includes(row.delivery_method) ? `<div class="a-booked">${row.delivery_date
+              ? `<b>Booked:</b> ${A.esc(new Date(row.delivery_date + 'T12:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }))}${row.delivery_slot ? `, ${A.esc(row.delivery_slot)}` : ''}${row.driver ? `<br>Crew: ${A.esc(row.driver)}` : ''}${row.delivery_notes ? `<br><span class="muted small">${A.esc(row.delivery_notes)}</span>` : ''}`
+              : '<span class="muted">Not booked yet.</span>'}
+              ${closed || row.status === 'completed' ? '' : `<button class="btn btn-ghost btn-sm" id="o-book">${row.delivery_date ? 'Change booking' : 'Book delivery'}</button>`}</div>` : ''}
           </section>
           <section class="a-card"><h3>Staff notes</h3>
             <textarea id="staff-notes" rows="3" placeholder="Only staff can see this">${A.esc(row.staff_notes || '')}</textarea>
@@ -159,6 +163,7 @@
 
     const reload = () => A.go(location.hash);
     view.querySelector('#o-print').addEventListener('click', () => A.printReceipt(o));
+    const book = view.querySelector('#o-book'); if (book) book.addEventListener('click', () => A.scheduleDialog(row, reload));
     view.querySelector('#st').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = A.formData(e.target);

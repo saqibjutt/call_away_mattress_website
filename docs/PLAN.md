@@ -12,7 +12,8 @@ is secured, and the path to Laravel + MySQL later.
 | 2 | Supabase backend: all catalog, content, orders, customers and stock in Postgres | Done (run `supabase/setup.sql`) |
 | 2 | Admin panel at `/admin/` (products, sizes, prices, categories, orders, customers, inventory, promos, content, settings, staff) | Done |
 | 2 | Point of sale inside the admin (in-store sales, deposits, split payments, receipts, stock) | Done |
-| 3 | Real payments, emails, delivery booking | Next |
+| 3 | Order tracking, product reviews, delivery scheduling, sales reports | Done (run `supabase/update_phase3.sql` if you ran setup before) |
+| 3b | Online payments and order emails | Needs your Stripe/Moneris and email accounts (section 8) |
 | 4 | Move to Laravel + MySQL on our own hosting | Later (section 8) |
 
 ## 2. Architecture today
@@ -41,6 +42,9 @@ Browser (GitHub Pages, static files)
 | --- | --- |
 | Dashboard | Sales today / 7 / 30 days, website vs in-store, open orders, balance owing, stock value, 14-day sales chart, low stock, recent orders, top products |
 | Point of sale | Search or scan (SKU/barcode), pick size and options, override price, line and order discounts, customer lookup or quick add, carry-out / pickup later / delivery / white glove, old mattress removal, tax province or tax exempt, split payments, deposits, cash change, special orders (sell without stock), printable 80 mm receipt |
+| Deliveries | Week board of delivery orders, orders waiting to be booked, book date + time slot + crew, slot load warning, out for delivery / delivered, printable route sheet with what to collect and old mattress removal |
+| Reports | Any date range: sales, before-tax totals, discounts, tax collected, paid vs owing, sales by day, product, category, size, channel, payment method, staff member, sales tax by province; CSV for every table |
+| Reviews | Approve, reject, reply to or delete customer reviews; approved reviews update the product's stars and review count |
 | Orders | Website and POS orders, search, filter, status changes with history, payments and refunds, staff notes, receipt printing. Cancelling or refunding returns stock automatically (once) |
 | Customers | Created automatically from checkout and POS; edit, tags, notes, order history, lifetime spend, balance owing |
 | Inventory | Stock per product and size, receive deliveries, adjust, stock counts, low-stock levels, full movement log (every sale, cancellation, delivery, count) |
@@ -71,11 +75,14 @@ subscribers. `customer` (default for any new account): no admin access.
 | `payments` | Every payment and refund (POS and later online) |
 | `stock_movements` | Audit log of every stock change |
 | `newsletter_subscribers` | Emails from the home page form |
+| `product_reviews` | Customer reviews, moderation status, verified-buyer flag, public reply |
 
-Views: `inventory_view`, `customers_with_stats`.
+Orders also hold `delivery_date`, `delivery_slot`, `driver` and `delivery_notes`; `site_settings.delivery` holds the time slots, crews and slot size.
+
+Views: `inventory_view`, `customers_with_stats`, `deliveries_view`.
 Functions: `get_storefront`, `validate_promo`, `place_order`, `get_order`,
-`subscribe_newsletter` (public); `pos_checkout`, `record_payment`,
-`update_order_status`, `adjust_stock`, `set_stock_count`, `admin_dashboard` (staff only).
+`subscribe_newsletter`, `track_order`, `get_reviews`, `submit_review` (public); `pos_checkout`, `record_payment`,
+`update_order_status`, `adjust_stock`, `set_stock_count`, `admin_dashboard`, `schedule_delivery`, `sales_report` (staff only).
 
 ## 5. Security
 
@@ -114,15 +121,32 @@ Functions: `get_storefront`, `validate_promo`, `place_order`, `get_order`,
 * The website does not take real payments yet. Website orders arrive as
   **Pending / Unpaid**; staff confirm them and record payment.
 
-## 8. Phase 3: next features
+## 8. Phase 3
 
-1. Online payments: Stripe (cards, Apple/Google Pay) or Moneris; Interac via Stripe or
-   a Canadian processor. Payment confirmation through a webhook marks orders paid.
-2. Order emails (confirmation, status updates) with Supabase Edge Functions + Resend/Postmark.
-3. Delivery booking: delivery windows per postal code, driver route sheet.
-4. Customer accounts and order tracking page.
-5. Reviews collected after delivery; real product photos.
-6. Reports: sales by product, category, staff member and payment method; tax report by province; CSV export.
+**Done**
+
+1. **Order tracking** (`track.html`): shoppers enter their order number and email and see status,
+   booked delivery date and slot, items and balance. Linked from the footer and the order confirmation.
+2. **Product reviews**: shoppers write a review on the product page; it waits for approval in
+   Admin → Reviews. Giving the order number and email marks it "Verified buyer". Once a product has
+   approved reviews, its star rating and review count come from them (replacing the sample numbers).
+3. **Delivery scheduling**: Admin → Deliveries, booking from the order page, time slots and crews in
+   Settings → Delivery and tax, printable route sheets. Booking moves the order to Processing; the
+   shopper sees the date on the tracking page.
+4. **Reports**: Admin → Reports with CSV export, including sales tax by province for remittance.
+
+**Upgrade an existing database:** run `supabase/update_phase3.sql` once in the SQL editor
+(or run `setup.sql` again; both are safe to repeat).
+
+**Needs your accounts (cannot be finished without them)**
+
+1. Online payments: create a Stripe account (or Moneris), then add a Supabase Edge Function that
+   creates the payment and a webhook that calls `record_payment`. Keys go in Supabase secrets, never in the site.
+2. Order emails (confirmation, delivery booked, delivered): an email provider (Resend or Postmark) with
+   a verified domain, sent from an Edge Function or a database webhook.
+3. Customer accounts (optional): Supabase Auth sign-up for shoppers with an "My orders" page.
+   Tracking by number + email covers most needs until then.
+4. Real product photos: upload them in Admin → Products → Photos.
 
 ## 9. Moving to Laravel + MySQL
 

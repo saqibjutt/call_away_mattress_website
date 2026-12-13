@@ -148,6 +148,24 @@ window.CAM = window.CAM || {};
       if (!o) throw new Error('Order not found');
       return clone(o);
     },
+    async trackOrder(number, email) {
+      await CAM.ready;
+      if (!remoteOn()) throw new Error('Order tracking is not available right now. Please call us.');
+      const o = await rpc('track_order', { p_number: String(number).trim(), p_email: String(email).trim() });
+      if (!o) throw new Error('We could not find an order with that number and email.');
+      return o;
+    },
+    async getReviews(productId) {
+      await CAM.ready;
+      if (!remoteOn()) return { count: 0, average: 0, reviews: [], breakdown: {} };
+      return rpc('get_reviews', { p_product: productId });
+    },
+    async submitReview(r) {
+      await CAM.ready;
+      if (!remoteOn()) throw new Error('Reviews are not available right now. Please try again later.');
+      return rpc('submit_review', { p_product: r.productId, p_name: r.name, p_rating: +r.rating, p_body: r.body,
+        p_title: r.title || null, p_location: r.location || null, p_email: r.email || null, p_order_number: r.orderNumber || null });
+    },
     async subscribe(email) {
       await CAM.ready;
       if (remoteOn()) return rpc('subscribe_newsletter', { p_email: email });

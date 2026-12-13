@@ -49,7 +49,7 @@
           <p class="muted" data-store="tagline">Better sleep, one call away. Canadian-sized mattresses and beds, delivered to your door.</p>
         </div>
         <div><h4>Shop</h4><a href="shop.html?type=mattress">Mattresses</a><a href="shop.html?type=bed">Beds &amp; frames</a><a href="shop.html?type=bed&style=Adjustable">Adjustable bases</a><a href="shop.html?category=Kids">Kids</a></div>
-        <div><h4>Help</h4><a href="sizes.html">Mattress size guide</a><a href="index.html#faq">Delivery</a><a href="index.html#faq">Warranty</a><a href="index.html#visit">Visit the showroom</a></div>
+        <div><h4>Help</h4><a href="track.html">Track your order</a><a href="sizes.html">Mattress size guide</a><a href="index.html#faq">Delivery</a><a href="index.html#faq">Warranty</a><a href="index.html#visit">Visit the showroom</a></div>
         <div id="contact"><h4>Contact</h4><a href="tel:+18005550199" data-store-phone>1-800-555-0199</a><a href="mailto:hello@callawaymattress.ca" data-store-email>hello@callawaymattress.ca</a><span class="muted" data-store="hours">Mon to Sat, 10 am to 8 pm<br>Sun, 11 am to 6 pm</span></div>
       </div>
       <div class="container footer-base"><span>© ${new Date().getFullYear()} Call Away Mattress. All prices in CAD.</span><span data-store="footerNote">Demo storefront. No real payments are taken.</span></div>`;
@@ -78,7 +78,7 @@
     const was = p.compareAt && p.compareAt[fromSize];
     const meta = p.type === 'mattress'
       ? `<span class="chip chip-soft">${p.firmnessLabel}</span><span class="chip chip-soft">${p.height} in</span>`
-      : `<span class="chip chip-soft">${p.style}</span>`;
+      : (p.style ? `<span class="chip chip-soft">${CAM.esc(p.style)}</span>` : '');
     const swatches = (p.options.find((o) => o.type === 'swatch')?.choices || [])
       .map((c) => `<span class="dot" style="background:${c.swatch}" title="${CAM.esc(c.label)}"></span>`).join('');
     return `<article class="card product-card">

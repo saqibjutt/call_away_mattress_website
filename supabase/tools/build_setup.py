@@ -10,6 +10,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 catalog = json.loads((ROOT / 'assets/js/data/catalog.json').read_text())
 schema = (ROOT / 'supabase/tools/schema.sql').read_text()
+phase3 = (ROOT / 'supabase/tools/phase3.sql').read_text()
 
 
 def q(v):
@@ -42,7 +43,7 @@ SIZE_CODES = {'twin': 'T', 'twin-xl': 'TXL', 'double': 'D', 'queen': 'Q', 'king'
 # Opening stock per size (placeholder counts; change them in Admin > Inventory).
 OPENING_STOCK = {'twin': 5, 'twin-xl': 4, 'double': 6, 'queen': 10, 'king': 6, 'cal-king': 3}
 
-out = [schema, '\n-- ---------------------------------------------------------------------',
+out = [schema, phase3, '\n-- ---------------------------------------------------------------------',
        '-- 8. SEED DATA (current website content; only inserted if missing)',
        '-- ---------------------------------------------------------------------\n']
 
@@ -196,4 +197,7 @@ notify pgrst, 'reload schema';
 """)
 
 (ROOT / 'supabase/setup.sql').write_text('\n'.join(out))
+(ROOT / 'supabase/update_phase3.sql').write_text(
+    '-- Call Away Mattress: Phase 3 update (order tracking, reviews, delivery scheduling, reports).\n'
+    '-- Run this once in the Supabase SQL editor if you already ran setup.sql before. Safe to run again.\n\n' + phase3)
 print('wrote supabase/setup.sql', len('\n'.join(out)), 'bytes')
