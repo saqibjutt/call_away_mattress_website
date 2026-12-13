@@ -190,6 +190,7 @@ create table if not exists public.orders (
   history          jsonb not null default '[]'::jsonb,   -- [{at, status, by, note}]
   lookup_token     uuid not null default gen_random_uuid(),
   stock_restored   boolean not null default false,
+  is_test          boolean not null default false,
   created_by       uuid references auth.users (id) on delete set null,
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
@@ -546,6 +547,7 @@ end $$;
 
 -- Website checkout. The browser sends what the shopper chose; every price,
 -- discount, delivery fee and tax is worked out here from the database.
+-- >>> place_order
 create or replace function public.place_order(payload jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -648,8 +650,12 @@ begin
   end loop;
   perform public._set_stock_context(null);
 
+  -- Payment step (test mode simulates approvals and declines; see payments section).
+  perform public._web_payment(v_order, pay);
+
   return jsonb_build_object('number', v_number, 'token', v_token, 'order', public._order_json(v_order));
 end $$;
+-- <<< place_order
 
 create or replace function public.get_order(p_number text, p_token uuid) returns jsonb
 language sql stable security definer set search_path = public as $$

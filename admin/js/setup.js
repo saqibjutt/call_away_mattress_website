@@ -177,7 +177,7 @@
     const provinces = JSON.parse(JSON.stringify(ref.provinces));
     const sizes = JSON.parse(JSON.stringify(ref.sizes));
     view.innerHTML = `
-      <div class="a-tabs"><button data-tab="store" class="on">Store</button><button data-tab="delivery">Delivery and tax</button><button data-tab="sizes">Sizes</button><button data-tab="pos">POS</button></div>
+      <div class="a-tabs"><button data-tab="store" class="on">Store</button><button data-tab="delivery">Delivery and tax</button><button data-tab="sizes">Sizes</button><button data-tab="payments">Payments</button><button data-tab="pos">POS</button></div>
       <div id="set-body"></div>`;
     const body = view.querySelector('#set-body');
     const tabs = {
@@ -246,6 +246,85 @@
           if (rows.some((s) => !s.id || !s.label || !s.code)) { A.toast('Every size needs an id, a name and a SKU code.', 'error'); return; }
           const ok = await A.run(() => A.q(A.sb.from('sizes').upsert(rows)), 'Sizes saved');
           if (ok !== undefined) { A.state.ref = null; A.go('#/settings'); }
+        });
+      },
+      async payments() {
+        const def = {
+          card: ['Credit or debit card', 'Visa, Mastercard, American Express.'],
+          paypal: ['PayPal', 'Pay with your PayPal account.'],
+          interac: ['Interac e-Transfer', 'We email you payment instructions after you order.'],
+          financing: ['Monthly financing', '0% for 12 months on approved credit. We contact you to apply.'],
+          pay_later: ['Pay in store or on delivery', 'Pay by debit, credit or cash when you pick up or when we deliver.'],
+        };
+        const pc = JSON.parse(JSON.stringify(ref.settings.payments || {}));
+        pc.mode = pc.mode || 'test'; pc.provider = pc.provider || 'none'; pc.methods = pc.methods || {};
+        Object.keys(def).forEach((k) => { pc.methods[k] = { enabled: k !== 'pay_later', label: def[k][0], note: def[k][1], ...(pc.methods[k] || {}) }; });
+        const secrets = (await A.run(() => A.q(A.sb.from('payment_secrets').select('name, value, updated_at')))) || [];
+        const sec = Object.fromEntries(secrets.map((r) => [r.name, r]));
+        const mask = (n) => (sec[n] ? `Saved (ending ${A.esc(sec[n].value.slice(-4))}). To keep it, leave this blank. Last updated ${A.date(sec[n].updated_at)}` : 'Not saved yet.');
+        const testCount = (await A.run(() => A.sb.from('orders').select('id', { count: 'exact', head: true }).eq('is_test', true)))?.count || 0;
+        const providers = [['none', 'None yet'], ['stripe', 'Stripe'], ['moneris', 'Moneris'], ['square', 'Square'], ['helcim', 'Helcim'], ['paypal', 'PayPal Checkout']];
+        body.innerHTML = `<form class="a-card" id="payf"><h3>Payment mode</h3>
+          <div class="a-checks pay-mode">
+            <label class="a-check"><input type="radio" name="mode" value="test" ${pc.mode !== 'live' ? 'checked' : ''}> <b>Test mode</b><small>Card and PayPal payments are simulated, so you can try the whole checkout. No money moves. Orders are marked Test.</small></label>
+            <label class="a-check"><input type="radio" name="mode" value="live" ${pc.mode === 'live' ? 'checked' : ''}> <b>Production (live)</b><small>Real orders. Card and PayPal only show once a payment provider is connected. Until then shoppers can use the offline methods below.</small></label>
+          </div>
+          <div class="a-note pay-status">${pc.mode === 'live' ? 'Live mode is on.' : 'Test mode is on.'} Payment provider: <b>${A.esc((providers.find((p) => p[0] === pc.provider) || providers[0])[1])}</b>, ${pc.connected ? 'connected' : 'not connected yet'}. Online card payments need a developer step to connect the provider; your keys below are stored ready for that.</div>
+
+          <h3 style="margin-top:1.4rem">Checkout payment methods</h3>
+          <div class="a-scroll"><table class="a-table compact"><thead><tr><th>Show</th><th>Method</th><th>Name shown to shoppers</th><th>Short note</th></tr></thead><tbody>
+          ${Object.keys(def).map((k) => `<tr data-pm="${k}"><td><input type="checkbox" data-en ${pc.methods[k].enabled ? 'checked' : ''}></td><td>${A.esc(def[k][0])}</td>
+            <td><input data-lb value="${A.esc(pc.methods[k].label)}"></td><td><input data-nt value="${A.esc(pc.methods[k].note)}" style="min-width:260px"></td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="a-form" style="margin-top:1rem">
+            ${A.field('interac_email', 'Interac e-Transfer email', pc.methods.interac.email, { type: 'email', hint: 'Shown at checkout and on the confirmation page.' })}
+            ${A.field('interac_instructions', 'Interac instructions', pc.methods.interac.instructions, { hint: 'For example: Use password "mattress" if autodeposit is off.' })}
+          </div>
+
+          <h3 style="margin-top:1.4rem">Payment provider details</h3>
+          <div class="a-form">
+            ${A.field('provider', 'Provider', pc.provider, { options: providers })}
+            ${A.field('accountId', 'Account or merchant ID', pc.accountId, { hint: 'Optional.' })}
+            ${A.field('publishableKeyTest', 'Test publishable key', pc.publishableKeyTest, { hint: 'Safe to show on the website (starts with pk_test_ for Stripe).' })}
+            ${A.field('publishableKeyLive', 'Live publishable key', pc.publishableKeyLive, { hint: 'Starts with pk_live_ for Stripe.' })}
+            ${A.field('secret_test', 'Test secret key', '', { type: 'password', attrs: 'autocomplete="new-password"', hint: mask('secret_test') })}
+            ${A.field('secret_live', 'Live secret key', '', { type: 'password', attrs: 'autocomplete="new-password"', hint: mask('secret_live') })}
+            ${A.field('secret_webhook', 'Webhook signing secret', '', { type: 'password', attrs: 'autocomplete="new-password"', hint: mask('secret_webhook') })}
+            <p class="small muted span-2">Secret keys are saved in a private table only admins can read. They are never sent to the website.</p>
+            <div class="a-actions span-2"><button class="btn btn-dark">Save payment settings</button></div>
+          </div></form>
+          <section class="a-card"><h3>Test orders</h3><p class="muted">There ${testCount === 1 ? 'is 1 test order' : `are ${testCount} test orders`}. Delete them before you go live. Stock they used is put back.</p>
+          <div class="a-actions" style="justify-content:flex-start"><button type="button" class="btn btn-danger" id="del-test" ${testCount ? '' : 'disabled'}>Delete all test orders</button></div></section>`;
+        const form = body.querySelector('#payf');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const f = A.formData(form);
+          const mode = form.querySelector('[name=mode]:checked').value;
+          if (mode === 'live' && pc.mode !== 'live') {
+            const go = await A.confirm('Switch to production?', 'Shoppers will place real orders. Card and PayPal stay hidden until a payment provider is connected.', { okLabel: 'Switch to live' });
+            if (!go) return;
+          }
+          const methods = {};
+          form.querySelectorAll('[data-pm]').forEach((r) => {
+            const k = r.dataset.pm;
+            methods[k] = { ...pc.methods[k], enabled: r.querySelector('[data-en]').checked, label: r.querySelector('[data-lb]').value.trim() || def[k][0], note: r.querySelector('[data-nt]').value.trim() };
+          });
+          methods.interac.email = (f.interac_email || '').trim(); methods.interac.instructions = (f.interac_instructions || '').trim();
+          if (!Object.values(methods).some((m) => m.enabled)) { A.toast('Turn on at least one payment method.', 'error'); return; }
+          const value = { ...pc, mode, methods, provider: f.provider, accountId: (f.accountId || '').trim(), publishableKeyTest: (f.publishableKeyTest || '').trim(), publishableKeyLive: (f.publishableKeyLive || '').trim() };
+          const newSecrets = ['secret_test', 'secret_live', 'secret_webhook'].filter((n) => (f[n] || '').trim()).map((n) => ({ name: n, value: f[n].trim(), updated_at: new Date().toISOString() }));
+          const ok = await A.run(async () => {
+            await A.q(A.sb.from('site_settings').upsert({ key: 'payments', value, is_public: true }, { onConflict: 'key' }));
+            if (newSecrets.length) await A.q(A.sb.from('payment_secrets').upsert(newSecrets, { onConflict: 'name' }));
+            return true;
+          }, 'Payment settings saved');
+          if (ok) { A.state.ref = null; ref.settings.payments = value; tabs.payments(); }
+        });
+        body.querySelector('#del-test').addEventListener('click', async () => {
+          const go = await A.confirm('Delete all test orders?', `This permanently deletes ${testCount} test order${testCount === 1 ? '' : 's'} and their test payments, and returns their stock.`, { okLabel: 'Delete test orders', danger: true });
+          if (!go) return;
+          const n = await A.run(() => A.rpc('delete_test_orders'));
+          if (n !== undefined) { A.toast(`${n} test order${n === 1 ? '' : 's'} deleted`); tabs.payments(); }
         });
       },
       pos() {

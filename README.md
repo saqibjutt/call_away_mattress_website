@@ -11,7 +11,7 @@ Plain HTML, CSS and JavaScript. No build step, no frameworks.
 - **Shop**: 18 products (10 mattresses, 8 beds) with filters for type, size, firmness, bed style, material, price and stock, plus sorting. Filters are saved in the URL.
 - **Product page**: all Canadian sizes (Twin, Twin XL, Double/Full, Queen, King, California King), feel, finish swatches, headboard, storage, foundation, add-ons, live CAD pricing, quantity, specs and related products.
 - **Cart**: quantities, remove, promo codes (`SLEEP10`, `WELCOME50`), delivery estimate.
-- **Checkout**: shipping (all 13 provinces and territories, postal code checked against the province), delivery (standard, white glove, pickup, old mattress removal), payment UI (card, PayPal, Interac, financing), review, and order confirmation. Provincial GST/PST/HST/QST is calculated. **No real payment is taken.**
+- **Checkout**: shipping (all 13 provinces and territories, postal code checked against the province), delivery (standard, white glove, pickup, old mattress removal), payment methods set in the admin (card, PayPal, Interac, financing, pay later), review, and order confirmation. Provincial GST/PST/HST/QST is calculated. **No real payment is taken:** test mode simulates card payments (4242 4242 4242 4242 approves, 4000 0000 0000 0002 declines).
 - **Size guide** with inches and centimetres.
 - **Track your order** (`track.html`) and **customer reviews** on every product page.
 
@@ -23,6 +23,7 @@ All products, prices, stock, content, orders and customers live in Supabase.
   Then create your user in Authentication > Users and run
   `update public.profiles set role = 'admin' where email = 'you@example.com';`
 - **Already ran it before Phase 3?** Run [`supabase/update_phase3.sql`](supabase/update_phase3.sql) once (order tracking, reviews, deliveries, reports).
+- **Already ran it before the payments update?** Run [`supabase/update_payments.sql`](supabase/update_payments.sql) once (Settings → Payments, test mode).
 - **Admin and POS:** `/admin/` (for example https://saqibjutt.github.io/call_away_mattress_website/admin/).
 - **Connection:** `assets/js/config.js` (Supabase URL and publishable key).
 - Until the SQL has been run, the website keeps working from the bundled catalog.

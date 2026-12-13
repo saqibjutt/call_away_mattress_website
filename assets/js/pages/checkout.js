@@ -10,6 +10,33 @@
   const save = () => sessionStorage.setItem(KEY, JSON.stringify({ ...data, cardNumber: '', cardCvc: '' }));
   const STEPS = ['Shipping', 'Delivery & payment', 'Review'];
 
+  // Payment setup comes from Admin > Settings > Payments. No real gateway is connected yet:
+  // in test mode card and PayPal payments are simulated; in live mode only offline methods show.
+  const PAY_DEFAULTS = {
+    card: { label: 'Credit or debit card', note: 'Visa, Mastercard, American Express.' },
+    paypal: { label: 'PayPal', note: 'Pay with your PayPal account.' },
+    interac: { label: 'Interac e-Transfer', note: 'We email you payment instructions after you order.' },
+    financing: { label: 'Monthly financing', note: '0% for 12 months on approved credit. We contact you to apply.' },
+    pay_later: { label: 'Pay in store or on delivery', note: 'Pay by debit, credit or cash when you pick up or when we deliver.' },
+  };
+  const payCfg = () => CAM.setting('payments', null) || { mode: 'test', methods: { card: { enabled: true }, paypal: { enabled: true }, interac: { enabled: true }, financing: { enabled: true } } };
+  const testMode = () => (payCfg().mode || 'test') !== 'live';
+  function payMethods() {
+    const cfg = payCfg();
+    return Object.keys(PAY_DEFAULTS).filter((k) => {
+      const m = (cfg.methods || {})[k];
+      if (!m || !m.enabled) return false;
+      if (!testMode() && ['card', 'paypal'].includes(k) && !cfg.connected) return false;
+      return true;
+    }).map((k) => ({ id: k, ...PAY_DEFAULTS[k], ...Object.fromEntries(Object.entries(cfg.methods[k]).filter(([, v]) => v !== '')) }));
+  }
+  const payLabel = (id) => (payMethods().find((m) => m.id === id) || PAY_DEFAULTS[id] || { label: id }).label;
+  function luhn(num) {
+    let sum = 0; let dbl = false;
+    for (let i = num.length - 1; i >= 0; i -= 1) { let d = +num[i]; if (dbl) { d *= 2; if (d > 9) d -= 9; } sum += d; dbl = !dbl; }
+    return sum % 10 === 0;
+  }
+
   const POSTAL = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d$/i;
   // First letter of a postal code must match the province.
   const POSTAL_PREFIX = { NL: 'A', NS: 'B', PE: 'C', NB: 'E', QC: 'GHJ', ON: 'KLMNP', MB: 'R', SK: 'S', AB: 'T', BC: 'V', NT: 'X', NU: 'X', YT: 'Y' };
@@ -39,7 +66,11 @@
       },
       2: data.payment === 'card' ? {
         cardName: () => !!data.cardName.trim(),
-        cardNumber: () => data.cardNumber.replace(/\D/g, '').length >= 15 || 'Enter a card number (any test number works).',
+        cardNumber: () => {
+          const n = data.cardNumber.replace(/\D/g, '');
+          if (n.length < 15) return 'Enter the full card number.';
+          return luhn(n) || 'That card number is not valid. Check the digits.';
+        },
         cardExp: () => {
           const m = data.cardExp.match(/^(\d{2})\/(\d{2})$/); if (!m || +m[1] < 1 || +m[1] > 12) return 'Use MM/YY.';
           const exp = new Date(2000 + +m[2], +m[1]); return exp > new Date() || 'This card has expired.';
@@ -92,22 +123,40 @@
       <div class="field" ${data.delivery === 'pickup' ? 'hidden' : ''}><label for="window">Preferred delivery time</label><select id="window" name="window">
         ${[['any', 'Any time'], ['morning', 'Morning, 8 am to 12 pm'], ['afternoon', 'Afternoon, 12 pm to 5 pm'], ['evening', 'Evening, 5 pm to 9 pm'], ['weekend', 'Weekend']].map(([v, l]) => `<option value="${v}" ${data.window === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <h2 style="margin-top:1.6rem">Payment</h2>
-      <div class="notice">🔒 This is a demo store. No payment is taken and card details are never stored or sent.</div>
-      ${radio('payment', 'card', 'Credit or debit card', 'Visa, Mastercard, American Express.')}
-      ${data.payment === 'card' ? `<div class="card-fields">
+      ${paymentHTML(s, radio)}
+      <div class="step-actions"><button class="link-btn" data-back>← Back to shipping</button><button class="btn btn-primary btn-lg" data-next>Review order</button></div>`;
+  }
+
+  function paymentHTML(s, radio) {
+    const methods = payMethods();
+    if (!methods.length) return '<div class="notice warn">Online payment is not set up yet. Please call us to complete your order.</div>';
+    if (!methods.some((m) => m.id === data.payment)) data.payment = methods[0].id;
+    const cfg = payCfg();
+    const banner = testMode()
+      ? `<div class="notice warn pay-test"><b>Test mode.</b> No real money is charged. Use card <b>4242 4242 4242 4242</b> for an approved payment or <b>4000 0000 0000 0002</b> to see a decline. Any name, a future expiry and any 3 digits work.</div>`
+      : '<div class="notice">🔒 Your payment details are sent securely.</div>';
+    return banner + methods.map((m) => {
+      let desc = m.note || '';
+      if (m.id === 'financing') desc += ` About ${CAM.money(s.total / 12)} a month over 12 months.`;
+      let extra = '';
+      if (m.id === 'card' && data.payment === 'card') {
+        extra = `<div class="card-fields">
         ${field('cardName', 'Name on card', { attrs: 'autocomplete="cc-name"' })}
         ${field('cardNumber', 'Card number', { attrs: 'inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242"' })}
-        <div class="field-row">${field('cardExp', 'Expiry (MM/YY)', { attrs: 'inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY"' })}${field('cardCvc', 'CVC', { attrs: 'inputmode="numeric" autocomplete="cc-csc" placeholder="123"' })}</div></div>` : ''}
-      ${radio('payment', 'paypal', 'PayPal', 'You would be sent to PayPal to finish (demo).')}
-      ${radio('payment', 'interac', 'Interac e-Transfer', 'We email you payment instructions after you order.')}
-      ${radio('payment', 'financing', 'Monthly financing', `0% for 12 months on approved credit, about ${CAM.money(s.total / 12)} a month.`)}
-      <div class="step-actions"><button class="link-btn" data-back>← Back to shipping</button><button class="btn btn-primary btn-lg" data-next>Review order</button></div>`;
+        <div class="field-row">${field('cardExp', 'Expiry (MM/YY)', { attrs: 'inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY"' })}${field('cardCvc', 'CVC', { attrs: 'inputmode="numeric" autocomplete="cc-csc" placeholder="123"' })}</div></div>`;
+      }
+      if (m.id === 'paypal' && data.payment === 'paypal' && testMode()) extra = '<p class="small muted pay-extra">Test mode: the PayPal payment is approved automatically when you place the order.</p>';
+      if (m.id === 'interac' && data.payment === 'interac' && (cfg.methods.interac.email || cfg.methods.interac.instructions)) {
+        extra = `<p class="small muted pay-extra">${cfg.methods.interac.email ? `Send the e-Transfer to <b>${CAM.esc(cfg.methods.interac.email)}</b> with your order number in the message. ` : ''}${CAM.esc(cfg.methods.interac.instructions || '')}</p>`;
+      }
+      return radio('payment', m.id, CAM.esc(m.label), CAM.esc(desc)) + extra;
+    }).join('');
   }
 
   function stepReview(s) {
     const prov = meta.provinces.find((p) => p.code === data.province);
     const dl = { standard: 'Standard delivery', 'white-glove': 'White glove delivery', pickup: 'Pick up in store' }[data.delivery];
-    const pay = { card: `Card ending in ${data.cardNumber.replace(/\D/g, '').slice(-4) || '••••'}`, paypal: 'PayPal', interac: 'Interac e-Transfer', financing: 'Monthly financing' }[data.payment];
+    const pay = data.payment === 'card' ? `Card ending in ${data.cardNumber.replace(/\D/g, '').slice(-4) || '••••'}` : CAM.esc(payLabel(data.payment));
     return `<h2>Review your order</h2>
       <div class="review-block"><div><h4>Contact</h4><p>${CAM.esc(data.firstName)} ${CAM.esc(data.lastName)}<br>${CAM.esc(data.email)} · ${CAM.esc(data.phone)}</p></div><button class="link-btn small" data-goto="1">Edit</button></div>
       <div class="review-block"><div><h4>${data.delivery === 'pickup' ? 'Billing address' : 'Ship to'}</h4><p>${CAM.esc(data.address)}${data.apt ? ', ' + CAM.esc(data.apt) : ''}<br>${CAM.esc(data.city)}, ${prov.code} ${CAM.esc(data.postal.toUpperCase())}<br>Canada</p></div><button class="link-btn small" data-goto="1">Edit</button></div>
@@ -209,6 +258,22 @@
     location.href = `checkout.html?order=${encodeURIComponent(order.number)}`;
   }
 
+  function payNote(o) {
+    const m = o.payment && o.payment.method;
+    const label = m === 'card' ? `card ending in ${o.payment.last4 || '••••'}` : payLabel(m);
+    let t;
+    if (o.paymentStatus === 'paid') t = `Paid in full by ${CAM.esc(label)}.`;
+    else if (m === 'interac') {
+      const ia = (payCfg().methods || {}).interac || {};
+      t = `Payment due by Interac e-Transfer${ia.email ? ` to <b>${CAM.esc(ia.email)}</b>` : ''}. Put ${CAM.esc(o.number)} in the message.`;
+    } else if (m === 'financing') t = 'We will contact you to set up financing before your order ships.';
+    else if (m === 'pay_later') t = 'Payment is due when you pick up or when we deliver.';
+    else t = `Payment by ${CAM.esc(label)} is pending.`;
+    if (o.isTest) t += ' <b>Test order:</b> no real money was charged.';
+    else if (CAM.source !== 'supabase') t += ' Demo order. No payment was taken.';
+    return t;
+  }
+
   async function renderConfirmation(number) {
     let o;
     try { o = await CAM.api.getOrder(number); } catch { root.innerHTML = `<div class="empty card"><h2>Order not found</h2><a class="btn btn-primary" href="index.html">Back home</a></div>`; return; }
@@ -219,7 +284,7 @@
     root.innerHTML = `<div class="card confirm" style="max-width:820px;margin:0 auto">
       <div class="tick">✓</div>
       <h2>Thank you, ${CAM.esc(o.customer.firstName)}!</h2>
-      <p class="muted">Your order <b style="color:var(--navy)">${CAM.esc(o.number)}</b> is confirmed. A receipt is on its way to ${CAM.esc(o.customer.email)}.</p>
+      <p class="muted">Your order <b style="color:var(--navy)">${CAM.esc(o.number)}</b> ${o.paymentStatus === 'paid' ? 'is paid and confirmed' : 'has been received'}. A receipt is on its way to ${CAM.esc(o.customer.email)}.</p>
       <div class="timeline"><div class="on">Order placed</div><div>Preparing</div><div>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Out for delivery'}</div><div>${o.delivery.method === 'pickup' ? 'Picked up' : 'Delivered'}</div></div>
       <p><b>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Estimated delivery'}:</b> ${eta.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
       <div style="text-align:left;margin-top:1.5rem">
@@ -231,7 +296,7 @@
         <p class="small muted" style="margin-top:1rem">${o.delivery.method === 'pickup' ? `Pickup at ${CAM.esc(CAM.setting('store.address', '123 Sleepwell Avenue'))}, ${CAM.esc(CAM.setting('store.city', 'Toronto'))}` : `Shipping to ${CAM.esc(o.shipping.address)}, ${CAM.esc(o.shipping.city)}, ${prov.code} ${CAM.esc(o.shipping.postal)}`}</p>
       </div>
       <div class="hero-cta" style="justify-content:center;margin-bottom:0"><a class="btn btn-primary" href="shop.html">Keep shopping</a><a class="btn btn-ghost" href="track.html?order=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email || '')}">Track this order</a><button class="btn btn-ghost" onclick="window.print()">Print receipt</button></div>
-      <p class="small muted" style="margin-top:1.5rem">Demo order. No payment was taken.</p>
+      <p class="small muted" style="margin-top:1.5rem">${payNote(o)}</p>
     </div>`;
   }
 

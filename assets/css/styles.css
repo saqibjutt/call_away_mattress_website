@@ -446,3 +446,7 @@ table.spec tr:last-child td { border-bottom: 0; }
 .rv-stars button { border: 0; background: none; font-size: 1.9rem; line-height: 1; color: var(--cream-2); cursor: pointer; padding: 0 .1rem; transition: color .15s, transform .15s; }
 .rv-stars button.on { color: var(--gold); } .rv-stars button:hover { transform: scale(1.12); }
 @media (max-width: 760px) { .rv-grid, .rv-row { grid-template-columns: 1fr; } }
+
+/* Checkout payment extras */
+.pay-test { line-height: 1.55; }
+.pay-extra { margin: -.3rem 0 .9rem 2.4rem; }

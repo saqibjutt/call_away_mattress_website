@@ -53,7 +53,7 @@
     async function load() {
       const rowsEl = view.querySelector('#o-rows');
       rowsEl.innerHTML = '<tr><td colspan="6"><div class="a-loading"><span></span><span></span><span></span></div></td></tr>';
-      let q = A.sb.from('orders').select('id,number,channel,status,payment_status,total,amount_paid,customer,delivery_method,created_at', { count: 'exact' })
+      let q = A.sb.from('orders').select('id,number,channel,status,payment_status,total,amount_paid,customer,delivery_method,created_at,is_test', { count: 'exact' })
         .order('created_at', { ascending: false }).range(state.page * PAGE, state.page * PAGE + PAGE - 1);
       if (state.status === 'open') q = q.in('status', ['pending', 'confirmed', 'processing', 'ready', 'out_for_delivery']);
       else if (state.status) q = q.eq('status', state.status);
@@ -64,7 +64,7 @@
       const { data, error, count } = await q;
       if (error) { rowsEl.innerHTML = `<tr><td colspan="6" class="muted">${A.esc(error.message)}</td></tr>`; return; }
       rowsEl.innerHTML = data.map((o) => `<tr class="click" data-id="${o.id}">
-          <td><b>${A.esc(o.number)}</b><div class="muted small">${A.date(o.created_at)}</div></td>
+          <td><b>${A.esc(o.number)}</b>${o.is_test ? ' <span class="a-pill a-pill-warn">Test</span>' : ''}<div class="muted small">${A.date(o.created_at)}</div></td>
           <td>${A.esc(custName(o.customer) || 'Walk-in')}<div class="muted small">${A.esc(o.customer.email || o.customer.phone || '')}</div></td>
           <td>${A.pill(o.status)}</td><td>${A.pill(o.payment_status)}${+o.total - +o.amount_paid > 0.004 && o.amount_paid > 0 ? `<div class="muted small">owing ${A.money(o.total - o.amount_paid)}</div>` : ''}</td>
           <td>${A.pill(o.channel)} <span class="small">${A.esc(DELIVERY[o.delivery_method] || o.delivery_method)}</span></td>
@@ -104,7 +104,7 @@
     view.innerHTML = `
       <div class="a-toolbar">
         <a href="#/orders" class="link-btn">← Orders</a>
-        <h2 class="a-h2">${A.esc(row.number)}</h2>${A.pill(row.status)} ${A.pill(row.payment_status)} ${A.pill(row.channel)}
+        <h2 class="a-h2">${A.esc(row.number)}</h2>${A.pill(row.status)} ${A.pill(row.payment_status)} ${A.pill(row.channel)}${row.is_test ? ' <span class="a-pill a-pill-warn">Test</span>' : ''}
         <span class="spacer"></span>
         <button class="btn btn-ghost btn-sm" id="o-print">Print receipt</button>
       </div>
@@ -126,7 +126,7 @@
           </section>
           <section class="a-card"><div class="a-card-head"><h3>Payments</h3><div><button class="btn btn-ghost btn-sm" id="pay-add">Record payment</button> <button class="btn btn-ghost btn-sm" id="pay-refund">Refund</button></div></div>
             ${payments.length ? `<table class="a-table compact"><tbody>${payments.map((p) => `<tr><td>${A.date(p.created_at)}</td><td>${A.esc(A.label(p.method))}${p.reference ? ` <span class="muted">· ${A.esc(p.reference)}</span>` : ''}</td><td class="muted small">${A.esc(who(p.created_by))}</td><td class="num ${p.amount < 0 ? 'neg' : ''}">${A.money(p.amount)}</td></tr>`).join('')}</tbody></table>`
-              : `<p class="muted">${row.channel === 'web' ? `No payment recorded. The website does not take real payments yet; the shopper chose <b>${A.esc(A.label(row.payment_method || ''))}</b>${row.payment_ref ? ` ending ${A.esc(row.payment_ref)}` : ''}.` : 'No payments recorded.'}</p>`}
+              : `<p class="muted">${row.channel === 'web' ? `No payment recorded yet. The shopper chose <b>${A.esc(A.label(row.payment_method || ''))}</b>${row.payment_ref ? ` ending ${A.esc(row.payment_ref)}` : ''}.` : 'No payments recorded.'}</p>`}
           </section>
           <section class="a-card"><h3>History</h3><ol class="a-timeline">
             ${(row.history || []).slice().reverse().map((h) => `<li><b>${h.status ? A.esc(A.label(h.status)) : 'Note'}</b> ${h.note ? `· ${A.esc(h.note)}` : ''}<div class="muted small">${A.date(h.at)}${h.by ? ` · ${A.esc(who(h.by))}` : ''}</div></li>`).join('')}

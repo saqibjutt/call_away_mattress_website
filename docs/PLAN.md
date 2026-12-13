@@ -13,7 +13,8 @@ is secured, and the path to Laravel + MySQL later.
 | 2 | Admin panel at `/admin/` (products, sizes, prices, categories, orders, customers, inventory, promos, content, settings, staff) | Done |
 | 2 | Point of sale inside the admin (in-store sales, deposits, split payments, receipts, stock) | Done |
 | 3 | Order tracking, product reviews, delivery scheduling, sales reports | Done (run `supabase/update_phase3.sql` if you ran setup before) |
-| 3b | Online payments and order emails | Needs your Stripe/Moneris and email accounts (section 8) |
+| 3a | Payment settings: test / production mode, checkout methods, provider keys, simulated test payments | Done |
+| 3b | Real online payments and order emails | Needs your Stripe/Moneris and email accounts (section 8) |
 | 4 | Move to Laravel + MySQL on our own hosting | Later (section 8) |
 
 ## 2. Architecture today
@@ -51,7 +52,7 @@ Browser (GitHub Pages, static files)
 | Products | Name, type, category, tagline, description, badge, sizes with price / was price / cost / stock / SKU / barcode, option groups and add-ons with prices, firmness, materials, features, specifications, warranty, rating, colours for the illustration, photo upload, featured on home page, hide/show, allow backorder |
 | Categories, promo codes | Create, edit, hide; promo dates, minimum spend, usage limits |
 | Website content | Announcement bar, home hero, badges, trust bar, best sellers title, reviews, FAQ, visit section, newsletter |
-| Settings | Store name, phone, email, address, hours, time zone, tax province for in-store sales, delivery fees, provincial taxes and remote surcharges, sizes, POS payment methods and receipt footer |
+| Settings | Store name, phone, email, address, hours, time zone, tax province for in-store sales, delivery fees, provincial taxes and remote surcharges, sizes, POS payment methods and receipt footer. **Payments tab**: test or production mode, which checkout methods show (card, PayPal, Interac, financing, pay in store/on delivery) with their names and notes, Interac email and instructions, provider and publishable keys, secret keys (admin-only table), delete all test orders |
 | Staff & access | Give people Staff or Admin access |
 | Subscribers | Newsletter sign-ups, CSV download |
 
@@ -118,8 +119,12 @@ Functions: `get_storefront`, `validate_promo`, `place_order`, `get_order`,
 * Store address, phone, email and hours (currently sample values).
 * Opening stock counts (seeded as sample numbers per size).
 * Reviews on the home page are samples.
-* The website does not take real payments yet. Website orders arrive as
-  **Pending / Unpaid**; staff confirm them and record payment.
+* No payment provider is connected yet. In **test mode** (the default) card and PayPal
+  payments are simulated: card 4242 4242 4242 4242 is approved (order becomes Confirmed / Paid),
+  4000 0000 0000 0002 is declined. Every order placed in test mode is marked **Test**; delete them
+  from Settings → Payments before going live. In **production** mode card and PayPal are hidden
+  until a provider is connected, so shoppers use Interac, financing or pay later, and those orders
+  arrive as **Pending / Unpaid** for staff to confirm and record payment.
 
 ## 8. Phase 3
 
@@ -141,7 +146,9 @@ Functions: `get_storefront`, `validate_promo`, `place_order`, `get_order`,
 **Needs your accounts (cannot be finished without them)**
 
 1. Online payments: create a Stripe account (or Moneris), then add a Supabase Edge Function that
-   creates the payment and a webhook that calls `record_payment`. Keys go in Supabase secrets, never in the site.
+   creates the payment and a webhook that calls `record_payment`. The admin already stores the keys (Settings → Payments;
+   secret keys sit in the admin-only `payment_secrets` table), and `_web_payment` is the one place to swap the test
+   simulation for the real charge. Then set `connected: true` in the payments setting.
 2. Order emails (confirmation, delivery booked, delivered): an email provider (Resend or Postmark) with
    a verified domain, sent from an Edge Function or a database webhook.
 3. Customer accounts (optional): Supabase Auth sign-up for shoppers with an "My orders" page.
