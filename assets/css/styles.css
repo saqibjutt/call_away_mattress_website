@@ -526,3 +526,50 @@ table.spec tr:last-child td { border-bottom: 0; }
 @media (max-width: 560px) { .brand-mark { width: 52px; } }
 .rc-logo { width: 120px; height: auto; display: block; flex: none; }
 .rc-thermal .rc-logo { width: 110px; }
+
+/* ===== Responsive pass: phones 320–430, tablets, big screens ===== */
+.pdp > *, .cart-layout > *, .checkout-layout > *, .footer-grid > *, .hero-grid > *, .shop-layout > *, .visit > *, .finder > * { min-width: 0; }
+img, svg { max-width: 100%; }
+@media (max-width: 760px) {
+  table.spec { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.spec th, table.spec td { white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 1.6rem 1rem; }
+  .footer-grid > div:first-child { grid-column: 1 / -1; }
+  .footer-base { flex-direction: column; gap: .4rem; text-align: center; }
+  .newsletter { padding: 1.6rem 1.3rem; border-radius: 18px; }
+  .newsletter form { max-width: none; width: 100%; }
+  .newsletter .btn { width: 100%; }
+  .pdp-price { flex-wrap: wrap; row-gap: .3rem; }
+  .pdp-price .now { font-size: 1.75rem; }
+  .perks { grid-template-columns: 1fr; }
+  .checkout-layout .card, .cart-layout .card { padding: 1.1rem; }
+  .stepper li span { overflow-wrap: anywhere; }
+}
+@media (max-width: 380px) {
+  .container { width: calc(100% - 1.6rem); }
+  .footer-grid { grid-template-columns: 1fr; }
+  .size-grid { grid-template-columns: 1fr 1fr; gap: .45rem; }
+  .btn-lg { padding: .85rem 1.1rem; font-size: .95rem; }
+  .step-actions { flex-wrap: wrap; gap: .8rem; }
+  .step-actions .btn { width: 100%; }
+}
+/* Big screens: a little more room and larger type, never over-stretched */
+@media (min-width: 1600px) {
+  :root { --max: 1360px; }
+  body { font-size: 17px; }
+}
+@media (min-width: 2200px) {
+  :root { --max: 1520px; }
+  html { font-size: 18px; }
+}
+.cart-line > * { min-width: 0; }
+@media (max-width: 640px) {
+  .cart-line { gap: .8rem; padding: 1rem .8rem; }
+  .line-actions { flex-wrap: wrap; gap: .4rem .9rem; }
+}
+@media (max-width: 380px) {
+  .cart-line { grid-template-columns: 72px 1fr; }
+  .qty button { width: 36px; }
+}
