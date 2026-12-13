@@ -134,6 +134,7 @@
 
   async function summary() { return CAM.cart.summary({ provinceCode: data.province, delivery: data.delivery, removal: data.removal }); }
 
+  let shownStep = 0;
   async function render() {
     const s = await summary();
     if (!s.lines.length) {
@@ -143,7 +144,8 @@
     const body = data.step === 1 ? stepShipping() : data.step === 2 ? stepDelivery(s) : stepReview(s);
     root.innerHTML = `<div class="checkout-layout"><div>
       <ol class="stepper">${STEPS.map((t, i) => `<li class="${i + 1 < data.step ? 'done' : i + 1 === data.step ? 'current' : ''}" ${i + 1 === data.step ? 'aria-current="step"' : ''}><span>${t}</span></li>`).join('')}</ol>
-      <form class="card step-panel" novalidate>${body}</form></div>${summaryHTML(s)}</div>`;
+      <form class="card step-panel${shownStep !== data.step ? ' enter' : ''}" novalidate>${body}</form></div>${summaryHTML(s)}</div>`;
+    shownStep = data.step;
     bind();
   }
 

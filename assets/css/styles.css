@@ -360,3 +360,69 @@ table.spec tr:last-child td { border-bottom: 0; }
   .brand small { display: none; }
   .announce { font-size: .72rem; }
 }
+
+/* ===== Motion (light, GPU-friendly: transform and opacity only) ===== */
+:root { --ease: cubic-bezier(.22,.61,.36,1); --ease-spring: cubic-bezier(.34,1.56,.64,1); }
+.site-header { transition: box-shadow .3s var(--ease), background-color .3s; }
+.site-header.scrolled { box-shadow: 0 6px 24px rgba(29,43,79,.08); }
+
+/* Scroll reveal */
+.motion .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s var(--ease) var(--d, 0ms), transform .6s var(--ease) var(--d, 0ms); }
+.motion .reveal.in { opacity: 1; transform: none; }
+.motion .product-card.reveal.in { transition: opacity .6s var(--ease) var(--d, 0ms), transform .25s var(--ease), box-shadow .25s; }
+.motion .product-card.reveal.in:hover { transform: translateY(-4px); }
+.motion .cat-card.reveal.in { transition: opacity .6s var(--ease) var(--d, 0ms), transform .3s var(--ease); }
+.motion .cat-card.reveal.in:hover { transform: translateY(-4px); }
+
+/* Hero entrance */
+.motion .hero-grid > div:first-child > * { animation: rise-in .7s var(--ease) both; }
+.motion .hero-grid > div:first-child > *:nth-child(2) { animation-delay: .08s; }
+.motion .hero-grid > div:first-child > *:nth-child(3) { animation-delay: .16s; }
+.motion .hero-grid > div:first-child > *:nth-child(4) { animation-delay: .24s; }
+.motion .hero-grid > div:first-child > *:nth-child(5) { animation-delay: .32s; }
+.motion .hero-art { animation: fade-scale .9s var(--ease) .15s both; }
+.motion .hero-art .blob { animation: blob 14s ease-in-out infinite alternate; }
+.motion .float-1 { animation: float 6s ease-in-out infinite; }
+.motion .float-2 { animation: float 7s ease-in-out -2s infinite; }
+.motion .page-head { animation: rise-in .55s var(--ease) both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes fade-scale { from { opacity: 0; transform: scale(.96); } }
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes blob { to { border-radius: 58% 42% 52% 48% / 45% 58% 42% 55%; transform: rotate(4deg) scale(1.03); } }
+
+/* Product imagery */
+.card-media svg, .card-media img { transition: transform .5s var(--ease); }
+.product-card:hover .card-media svg, .product-card:hover .card-media img { transform: scale(1.05); }
+.cat-card .art { transition: transform .5s var(--ease); }
+.cat-card:hover .art { transform: translateX(-6px) scale(1.03); }
+.gallery-main svg { animation: fade-in .35s var(--ease); }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Buttons and controls */
+.btn, .pill, .opt-card, .swatch, .finder-opt, .seg button, .qty button { transition: transform .15s var(--ease), background-color .2s, color .2s, border-color .2s, box-shadow .2s; }
+.btn:active, .pill:active, .opt-card:active, .finder-opt:active, .qty button:active { transform: scale(.97); }
+.swatch:hover { transform: scale(1.08); }
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.25) 50%, transparent 70%); transform: translateX(-120%); transition: transform .6s var(--ease); }
+.btn-primary:hover::after { transform: translateX(120%); }
+.main-nav a { transition: color .2s, border-color .2s; }
+.firm-scale i { transition: background-color .3s; }
+.motion .finder-result.show .firm-scale i.on { animation: grow .4s var(--ease) both; transform-origin: left; }
+.motion .finder-result.show .firm-scale i:nth-child(n) { animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes grow { from { transform: scaleX(0); } }
+.cart-count.bump { animation: bump .45s var(--ease-spring); }
+@keyframes bump { 40% { transform: scale(1.45); } }
+.faq details[open] p { animation: rise-in .35s var(--ease); }
+.progress i { transition: width .6s var(--ease); }
+
+/* Checkout step change and confirmation */
+.motion .step-panel.enter { animation: rise-in .45s var(--ease); }
+.motion .confirm .tick { animation: pop .6s var(--ease-spring) .1s both; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+
+/* Mobile drawers: fade the dimmed backdrop */
+.nav-open::after, .filters-visible::after { animation: fade-in .25s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

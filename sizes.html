@@ -31,12 +31,14 @@
 <script src="assets/js/cart.js"></script>
 <script src="assets/js/art.js"></script>
 <script src="assets/js/layout.js"></script>
+<script src="assets/js/motion.js"></script>
 <script>
 (async function () {
   const meta = await CAM.api.getCatalogMeta();
   const room = { twin: '7 × 10 ft', 'twin-xl': '7 × 10 ft', double: '10 × 10 ft', queen: '10 × 10 ft', king: '12 × 12 ft', 'cal-king': '12 × 12 ft' };
   document.getElementById('size-visual').innerHTML = meta.sizes.map((s) => `<div class="size-box"><div class="shape" style="width:${s.inches[0] * 1.5}px;height:${s.inches[1] * 1.5}px"></div><b>${s.label}</b><span class="muted">${s.inches[0]} × ${s.inches[1]} in</span></div>`).join('');
   document.querySelector('#size-table tbody').innerHTML = meta.sizes.map((s) => `<tr><td><b>${s.label}</b></td><td>${s.inches[0]} × ${s.inches[1]}</td><td>${s.cm[0]} × ${s.cm[1]}</td><td>${s.note}</td><td>${room[s.id]}</td><td><a href="shop.html?size=${s.id}">Shop ${s.label}</a></td></tr>`).join('');
+  CAM.reveal();
 })();
 </script>
 </body>

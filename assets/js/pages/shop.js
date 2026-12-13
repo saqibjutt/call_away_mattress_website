@@ -119,6 +119,7 @@
       : `<div class="empty" style="grid-column:1/-1"><h3>No matches</h3><p class="muted">Try removing a filter or two.</p><button class="btn btn-dark" id="empty-clear">Clear filters</button></div>`;
     const ec = $('empty-clear'); if (ec) ec.addEventListener('click', clearAll);
     renderFilters(); renderActive(); syncUrl();
+    CAM.reveal($('results'));
   }
 
   function clearAll() {

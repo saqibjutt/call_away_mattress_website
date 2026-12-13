@@ -58,5 +58,5 @@
   }
 
   document.addEventListener('cart:change', render);
-  render();
+  render().then(() => CAM.reveal(root));
 })(window.CAM);

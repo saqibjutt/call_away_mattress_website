@@ -21,6 +21,8 @@
       <b>${s.label}</b><span class="muted">${s.inches[0]} × ${s.inches[1]} in</span></a>`;
   }).join('');
 
+  CAM.reveal();
+
   // Firmness finder
   const result = document.getElementById('finder-result');
   document.querySelectorAll('.finder-opt').forEach((btn) => btn.addEventListener('click', () => {
@@ -29,11 +31,11 @@
     const pick = products.filter((p) => p.type === 'mattress')
       .sort((a, b) => Math.abs(a.firmness - target) - Math.abs(b.firmness - target) || b.rating - a.rating)[0];
     result.innerHTML = `<div class="small muted">We recommend a <b>${pick.firmnessLabel.toLowerCase()}</b> feel, around ${target}/10</div>
-      <div class="firm-scale">${Array.from({ length: 10 }, (_, i) => `<i class="${i < target ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="firm-scale">${Array.from({ length: 10 }, (_, i) => `<i class="${i < target ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
         <div><b style="color:var(--navy)">${CAM.esc(pick.name)}</b><div class="small muted">${CAM.esc(pick.tagline)} · from ${CAM.money(CAM.fromPrice(pick))}</div></div>
         <div style="display:flex;gap:.5rem"><a class="btn btn-primary" href="product.html?id=${pick.id}">View</a><a class="btn btn-ghost" href="shop.html?type=mattress&firmness=${btn.dataset.group}">See all</a></div>
       </div>`;
-    result.classList.add('show');
+    result.classList.remove('show'); void result.offsetWidth; result.classList.add('show');
   }));
 })(window.CAM);

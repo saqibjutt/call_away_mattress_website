@@ -47,6 +47,7 @@
     return view === 'layers' && p.type === 'mattress' ? CAM.productArt(p, { cutaway: true }) : CAM.productArt(p, { finish, cutaway: view !== 'plain' });
   }
 
+  let lastArt = '';
   function render() {
     const size = CAM.sizeById(sel.size);
     const unit = CAM.priceFor(p, sel.size, sel.options);
@@ -113,6 +114,10 @@
         <li>${p.trialNights ? `${p.trialNights}-night sleep trial, free returns after 30 nights` : '30-day returns on unassembled frames'}</li>
         <li>Delivered in 3 to 7 business days in most of Canada</li></ul></div>
     </div>`;
+    const artKey = view + '|' + CAM.swatchFor(p, sel.options);
+    const g = root.querySelector('.gallery-main svg');
+    if (g && artKey === lastArt) g.style.animation = 'none';
+    lastArt = artKey;
     bind();
   }
 
@@ -139,4 +144,5 @@
   const related = others.filter((x) => x.id !== p.id && x.type !== p.type).slice(0, 2)
     .concat(others.filter((x) => x.id !== p.id && x.type === p.type).sort((a, b) => b.rating - a.rating).slice(0, 2));
   document.getElementById('related').innerHTML = related.map(CAM.productCard).join('');
+  CAM.reveal(document.querySelector('main > section'));
 })(window.CAM);
