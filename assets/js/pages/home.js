@@ -72,6 +72,7 @@
       <a class="map-directions btn btn-dark" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Get directions</a>`;
     mapBox.removeAttribute('aria-hidden');
   }
+  if (store.phone) document.querySelectorAll('[data-store-call]').forEach((el) => { el.textContent = `Call ${store.phone}`; });
   if (store.phone) { const b = document.getElementById('visit-call'); b.textContent = `Call ${store.phone}`; b.href = CAM.telHref(store.phone); }
   if (store.email) document.querySelectorAll('[data-store-email-btn]').forEach((b) => { b.href = 'mailto:' + store.email; });
   if (store.hours) document.querySelectorAll('main [data-store="hours"]').forEach((el) => { el.textContent = store.hours; });
