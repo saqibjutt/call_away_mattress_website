@@ -57,11 +57,14 @@
   }
 
   /* ---------- Visit and FAQ ---------- */
+  // The street line without a city, province or postal code typed into it too (those show on the next line).
+  const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const streetLine = () => String(store.address || '').split(',').map((x) => x.trim()).filter((x, i) => i === 0 || ![store.city, store.postal, store.province].some((v) => v && norm(v) === norm(x))).join(', ');
   if (store.address) {
-    document.getElementById('visit-address').innerHTML = `<b>${CAM.esc(store.showroomName || store.name || 'Showroom')}</b><br>${CAM.esc(store.address)}<br>${CAM.esc([store.city, store.province].filter(Boolean).join(', '))} ${CAM.esc(store.postal || '')}`;
+    document.getElementById('visit-address').innerHTML = `<b>${CAM.esc(store.showroomName || store.name || 'Showroom')}</b><br>${CAM.esc(streetLine())}<br>${CAM.esc([store.city, store.province].filter(Boolean).join(', '))} ${CAM.esc(store.postal || '')}`;
   }
   // Live map of the showroom, built from the address saved in admin Settings → Store.
-  const mapQuery = [store.address, store.city, store.province, store.postal, 'Canada'].filter(Boolean).join(', ');
+  const mapQuery = [streetLine().replace(/^\s*(unit|suite|ste|apt|#)\s*[-#:]?\s*[\w-]+\s*,?\s*/i, ''), store.city, store.province, store.postal, 'Canada'].filter(Boolean).join(', ');
   const mapBox = document.getElementById('visit-map');
   if (store.address && mapBox) {
     const q = encodeURIComponent(mapQuery);
