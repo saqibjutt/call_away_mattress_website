@@ -60,6 +60,15 @@
   if (store.address) {
     document.getElementById('visit-address').innerHTML = `<b>${CAM.esc(store.showroomName || store.name || 'Showroom')}</b><br>${CAM.esc(store.address)}<br>${CAM.esc([store.city, store.province].filter(Boolean).join(', '))} ${CAM.esc(store.postal || '')}`;
   }
+  // Live map of the showroom, built from the address saved in admin Settings → Store.
+  const mapQuery = [store.address, store.city, store.province, store.postal, 'Canada'].filter(Boolean).join(', ');
+  const mapBox = document.getElementById('visit-map');
+  if (store.address && mapBox) {
+    const q = encodeURIComponent(mapQuery);
+    mapBox.innerHTML = `<iframe title="Map to ${CAM.esc(store.showroomName || store.name || 'our showroom')}" src="https://www.google.com/maps?q=${q}&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      <a class="map-directions btn btn-dark" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Get directions</a>`;
+    mapBox.removeAttribute('aria-hidden');
+  }
   if (store.phone) { const b = document.getElementById('visit-call'); b.textContent = `Call ${store.phone}`; b.href = CAM.telHref(store.phone); }
   if (store.email) document.querySelectorAll('[data-store-email-btn]').forEach((b) => { b.href = 'mailto:' + store.email; });
   if (store.hours) document.querySelectorAll('main [data-store="hours"]').forEach((el) => { el.textContent = store.hours; });
