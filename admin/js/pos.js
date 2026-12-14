@@ -1,7 +1,7 @@
 (function (CAM) {
   const A = CAM.admin;
   const KEY = 'cam_pos_sale';
-  const FULFIL = [['carry-out', 'Taken today'], ['pickup-later', 'Pickup later'], ['delivery', 'Delivery'], ['white-glove', 'White glove delivery']];
+  const FULFIL = [['carry-out', 'Taken today'], ['pickup-later', 'Pickup later'], ['delivery', 'Delivery']];
 
   const blank = () => ({ customer: null, lines: [], orderDiscount: 0, discountMode: 'amount', discountReason: '', fulfilment: 'carry-out', deliveryFee: null,
     removal: false, shipping: {}, taxProvince: null, taxExempt: false, exemptReason: '', taxManual: false, allowBackorder: false, notes: '', payments: [], cashGiven: null });

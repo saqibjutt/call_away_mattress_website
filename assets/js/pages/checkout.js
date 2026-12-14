@@ -110,6 +110,7 @@
   }
 
   function stepDelivery(s) {
+    if (data.delivery === 'white-glove') data.delivery = 'standard'; // option no longer offered
     const ship = meta.shipping;
     const remote = ship.remoteSurcharge[data.province];
     const std = CAM.money(ship.standardFee);
@@ -117,7 +118,6 @@
     return `<h2>Delivery</h2>
       ${remote ? `<div class="notice warn">A remote delivery surcharge of ${CAM.money(remote)} applies in ${meta.provinces.find((p) => p.code === data.province).name}.</div>` : ''}
       ${radio('delivery', 'standard', 'Standard delivery', 'Curbside or to your door in 3 to 7 business days.', std)}
-      ${radio('delivery', 'white-glove', 'White glove delivery', 'Carried to your room, set up, packaging taken away.', CAM.money(ship.whiteGlove))}
       ${radio('delivery', 'pickup', 'Pick up in store', `${CAM.esc(CAM.setting('store.address', '123 Sleepwell Avenue'))}, ${CAM.esc(CAM.setting('store.city', 'Toronto'))}. Ready in 2 business days.`, 'No delivery fee')}
       <label class="check" style="margin:.4rem 0 1rem" ${data.delivery === 'pickup' ? 'hidden' : ''}><input type="checkbox" id="removal" ${data.removal ? 'checked' : ''}> Remove my old mattress (${CAM.money(ship.removal)})</label>
       <div class="field" ${data.delivery === 'pickup' ? 'hidden' : ''}><label for="window">Preferred delivery time</label><select id="window" name="window">

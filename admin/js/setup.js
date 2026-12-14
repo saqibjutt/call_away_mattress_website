@@ -301,7 +301,6 @@
       delivery() {
         body.innerHTML = `<form class="a-card" id="df"><h3>Delivery fees</h3><div class="a-form three">
             ${A.field('standardFee', 'Standard delivery', sh.standardFee, { type: 'number', attrs: 'min="0" step="0.01"' })}
-            ${A.field('whiteGlove', 'White glove delivery', sh.whiteGlove, { type: 'number', attrs: 'min="0" step="0.01"' })}
             ${A.field('removal', 'Old mattress removal', sh.removal, { type: 'number', attrs: 'min="0" step="0.01"' })}</div>
           <h3 style="margin-top:1.5rem">Provinces: sales tax and remote surcharge</h3>
           <p class="muted small">Enter each tax as a label and a percent. Remote surcharge is added to delivery for that province.</p>
@@ -325,7 +324,7 @@
           e.preventDefault(); read();
           const f = A.formData(e.target);
           await A.run(async () => {
-            await saveSetting('shipping', { ...sh, standardFee: f.standardFee ?? 0, whiteGlove: f.whiteGlove ?? 0, removal: f.removal ?? 0 });
+            await saveSetting('shipping', { ...sh, standardFee: f.standardFee ?? 0, removal: f.removal ?? 0 });
             await saveSetting('delivery', { ...dl, slots: A.lines(body.querySelector('[name=slots]').value), drivers: A.lines(body.querySelector('[name=drivers]').value), maxPerSlot: f.maxPerSlot || 4 });
             await A.q(A.sb.from('provinces').upsert(provinces.map((p) => ({ code: p.code, name: p.name, taxes: p.taxes, remote_surcharge: p.remote_surcharge, sort_order: p.sort_order }))));
           }, 'Delivery and tax saved');

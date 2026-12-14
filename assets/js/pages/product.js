@@ -112,7 +112,6 @@
       ${p.type === 'mattress' ? `<div data-panel="layers" hidden>${layersHTML()}</div>` : ''}
       <div data-panel="delivery" hidden><ul class="features">
         <li>Standard delivery for ${CAM.money(meta.shipping.standardFee)} per order</li>
-        <li>White glove delivery and setup for ${CAM.money(meta.shipping.whiteGlove)}</li>
         <li>Old mattress removal for ${CAM.money(meta.shipping.removal)}</li>
         <li>Pickup from our ${CAM.esc(CAM.setting('store.city', 'Toronto'))} showroom</li>
         <li>${p.warrantyYears}-year warranty against manufacturing defects</li>
