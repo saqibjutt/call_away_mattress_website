@@ -18,6 +18,25 @@
   if (CAM.qs('size') && p.sizes.includes(CAM.qs('size'))) sel.size = CAM.qs('size');
   let view = 'main';
 
+  // Delivery tab lines come from Admin > Website content > Product page delivery tab.
+  // Words in {braces} are filled in from Settings: {standard}, {removal}, {city}, {warranty}.
+  const DELIVERY_LINES = [
+    'Standard delivery for {standard} per order',
+    'Old mattress removal for {removal}',
+    'Pickup from our {city} showroom',
+    '{warranty}-year warranty against manufacturing defects',
+    'Delivered in 3 to 7 business days in most of Canada',
+  ];
+  function deliveryLines() {
+    const saved = CAM.setting('deliveryInfo', null);
+    const lines = Array.isArray(saved) ? saved : DELIVERY_LINES;
+    const years = +p.warrantyYears || 0;
+    const vals = { standard: CAM.money(meta.shipping.standardFee), removal: CAM.money(meta.shipping.removal), city: CAM.setting('store.city', 'Toronto'), warranty: years };
+    return lines.map((l) => String(typeof l === 'object' && l ? l.text : l || '').trim())
+      .filter((l) => l && !(l.includes('{warranty}') && !years)) // no "0-year warranty" when a product has none set
+      .map((l) => l.replace(/\{(standard|removal|city|warranty)\}/g, (_, k) => vals[k]));
+  }
+
   const delta = (n) => (n === 0 ? 'Included' : n > 0 ? `+ ${CAM.money(n)}` : `− ${CAM.money(-n)}`);
 
   function optionBlock(o) {
@@ -95,7 +114,7 @@
         <div class="perks">
           <div><b>Delivery across Canada</b>Standard ${CAM.money(meta.shipping.standardFee)}</div>
           <div><b>Every Canadian size</b>Twin to Cal King</div>
-          <div><b>${p.warrantyYears}-year warranty</b>Made to last</div>
+          ${+p.warrantyYears > 0 ? `<div><b>${+p.warrantyYears}-year warranty</b>Made to last</div>` : '<div><b>Quality guaranteed</b>Checked before delivery</div>'}
         </div>
       </div>
     </div>
@@ -110,12 +129,7 @@
       <div data-panel="specs" hidden><table class="spec"><tbody>${Object.entries(p.specs).map(([k, v]) => `<tr><th scope="row" style="width:220px">${CAM.esc(k)}</th><td>${CAM.esc(v)}</td></tr>`).join('')}
         <tr><th scope="row">Sizes</th><td>${p.sizes.map((s) => { const z = CAM.sizeById(s); return `${z.label} (${z.inches[0]} × ${z.inches[1]} in)`; }).join(', ')}</td></tr></tbody></table></div>
       ${p.type === 'mattress' ? `<div data-panel="layers" hidden>${layersHTML()}</div>` : ''}
-      <div data-panel="delivery" hidden><ul class="features">
-        <li>Standard delivery for ${CAM.money(meta.shipping.standardFee)} per order</li>
-        <li>Old mattress removal for ${CAM.money(meta.shipping.removal)}</li>
-        <li>Pickup from our ${CAM.esc(CAM.setting('store.city', 'Toronto'))} showroom</li>
-        <li>${p.warrantyYears}-year warranty against manufacturing defects</li>
-        <li>Delivered in 3 to 7 business days in most of Canada</li></ul></div>
+      <div data-panel="delivery" hidden><ul class="features">${deliveryLines().map((l) => `<li>${CAM.esc(l)}</li>`).join('')}</ul></div>
     </div>`;
     const artKey = view + '|' + CAM.swatchFor(p, sel.options);
     const g = root.querySelector('.gallery-main svg');

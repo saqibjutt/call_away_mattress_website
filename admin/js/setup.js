@@ -222,10 +222,17 @@
           <div id="ed-menu"></div>
           <datalist id="menu-links">${menuLinks.map(([v, l]) => `<option value="${A.esc(v)}">${A.esc(l)}</option>`).join('')}</datalist>
           <button type="button" class="link-btn small" id="menu-reset">Reset to the standard menu</button></section>
-                <section class="a-card"><h3>Best sellers</h3><div class="a-form one">${A.field('featuredTitle', 'Section title', home.featuredTitle)}</div><p class="muted small">Choose which products appear with "Feature in home page best sellers" on each product.</p></section>
+                <section class="a-card"><h3>Product page: Delivery tab</h3><p class="muted small" style="margin-top:0">The list shown under "Delivery" on every product page. Add, edit, delete or reorder lines. You can use {standard}, {removal}, {city} and {warranty} and they fill in from Settings and each product. Lines with {warranty} are hidden when a product has no warranty set.</p>
+          <div id="ed-delivery"></div></section>
+        <section class="a-card"><h3>Best sellers</h3><div class="a-form one">${A.field('featuredTitle', 'Section title', home.featuredTitle)}</div><p class="muted small">Choose which products appear with "Feature in home page best sellers" on each product.</p></section>
         <section class="a-card"><h3>Visit us</h3><div class="a-form one">${A.field('visit_title', 'Title', home.visit.title)}${A.field('visit_text', 'Text', home.visit.text, { type: 'textarea' })}</div><p class="muted small">Address, phone and hours come from Settings.</p></section>
         <section class="a-card"><h3>Newsletter</h3><div class="a-form one">${A.field('nl_title', 'Title', home.newsletter.title)}${A.field('nl_text', 'Text', home.newsletter.text, { type: 'textarea' })}</div></section>
       </div></div></form>`;
+    const deliveryInfo = (Array.isArray(ref.settings.deliveryInfo) ? ref.settings.deliveryInfo : [
+      'Standard delivery for {standard} per order', 'Old mattress removal for {removal}', 'Pickup from our {city} showroom',
+      '{warranty}-year warranty against manufacturing defects', 'Delivered in 3 to 7 business days in most of Canada',
+    ]).map((t) => ({ text: typeof t === 'string' ? t : (t && t.text) || '' }));
+    listEditor(view.querySelector('#ed-delivery'), deliveryInfo, [['text', 'Line']], { addLabel: '+ Add line' });
     const menuEd = view.querySelector('#ed-menu');
     listEditor(menuEd, menu, [['label', 'Menu text'], ['link', 'Link', 'text', 'list="menu-links" placeholder="shop.html?category=Bedsheets"']], { addLabel: '+ Add menu item' });
     view.querySelector('#menu-reset').addEventListener('click', () => { menu.splice(0, menu.length, ...JSON.parse(JSON.stringify(DEFAULT_MENU))); listEditor(menuEd, menu, [['label', 'Menu text'], ['link', 'Link', 'text', 'list="menu-links"']], { addLabel: '+ Add menu item' }); });
@@ -248,7 +255,7 @@
         faq: home.faq.filter((x) => x.q && x.a),
       };
       const btn = e.target.querySelector('.btn-primary'); A.busy(btn, true);
-      await A.run(async () => { await saveSetting('home', next); await saveSetting('announcement', { text: f.ann_text || '', enabled: f.ann_enabled, showPhone: f.ann_phone }); await saveSetting('menu', menu.filter((m) => m.label && m.link).map((m) => ({ label: m.label.trim(), link: m.link.trim() }))); }, 'Content saved');
+      await A.run(async () => { await saveSetting('home', next); await saveSetting('announcement', { text: f.ann_text || '', enabled: f.ann_enabled, showPhone: f.ann_phone }); await saveSetting('deliveryInfo', deliveryInfo.map((d) => (d.text || '').trim()).filter(Boolean)); await saveSetting('menu', menu.filter((m) => m.label && m.link).map((m) => ({ label: m.label.trim(), link: m.link.trim() }))); }, 'Content saved');
       A.busy(btn, false);
     });
   });
