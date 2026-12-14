@@ -57,6 +57,7 @@
     switch (state.sort) {
       case 'price-asc': return CAM.fromPrice(a) - CAM.fromPrice(b);
       case 'price-desc': return CAM.fromPrice(b) - CAM.fromPrice(a);
+      case 'savings': return CAM.bestSaving(b) - CAM.bestSaving(a) || CAM.fromPrice(a) - CAM.fromPrice(b);
       case 'rating': return b.rating - a.rating || b.reviewCount - a.reviewCount;
       case 'firm-asc': return (a.firmness ?? 99) - (b.firmness ?? 99);
       case 'firm-desc': return (b.firmness ?? -1) - (a.firmness ?? -1);

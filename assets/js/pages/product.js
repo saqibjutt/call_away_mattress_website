@@ -191,10 +191,13 @@
   }
   drawReviews();
 
-  // Related: other type first (mattress -> beds and vice versa), then same type.
+  // You may also like: other type first (mattress -> beds and vice versa), then same type, as a scrolling row.
   const others = await CAM.api.getProducts();
-  const related = others.filter((x) => x.id !== p.id && x.type !== p.type).slice(0, 2)
-    .concat(others.filter((x) => x.id !== p.id && x.type === p.type).sort((a, b) => b.rating - a.rating).slice(0, 2));
-  document.getElementById('related').innerHTML = related.map(CAM.productCard).join('');
+  const byRating = (a, b) => b.rating - a.rating;
+  const related = others.filter((x) => x.id !== p.id && x.type !== p.type).sort(byRating).slice(0, 6)
+    .concat(others.filter((x) => x.id !== p.id && x.type === p.type).sort(byRating).slice(0, 6));
+  const relBox = document.getElementById('related');
+  relBox.outerHTML = `<div class="rail" id="related"><div class="rail-track">${related.map(CAM.productCard).join('')}</div></div>`;
+  CAM.rail(document.getElementById('related'));
   CAM.reveal(document.getElementById('related').parentElement);
 })(window.CAM);

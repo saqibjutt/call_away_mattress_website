@@ -100,29 +100,70 @@
     setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3600);
   };
 
+  /* ---------- Product card: image slider, savings badge, tappable size chips ---------- */
+  const SIZE_SHORT = { twin: 'Twin', 'twin-xl': 'Twin XL', double: 'Double', queen: 'Queen', king: 'King', 'cal-king': 'Cal King' };
+  /** Whole-dollar amounts without cents, e.g. $370. */
+  CAM.money0 = (n) => (Number.isInteger(+n) ? CAM.money(n).replace(/\.00$/, '') : CAM.money(n));
+  CAM.sizeShort = (id) => SIZE_SHORT[id] || String(id).replace(/-/g, ' ');
+
+  /** Every view we can show for a product: real photos first, otherwise the drawn views. */
+  CAM.productViews = (p, max = 4) => {
+    if (p.images && p.images.length) {
+      return p.images.slice(0, max).map((src, i) => `<img src="${CAM.esc(src)}" alt="${CAM.esc(p.name)}${i ? ` view ${i + 1}` : ''}" loading="lazy" draggable="false">`);
+    }
+    if (p.type === 'bed') {
+      const fin = (p.options.find((o) => o.type === 'swatch') || {}).choices || [];
+      const views = fin.slice(0, max).map((c) => CAM.productArt(p, { finish: c.swatch }));
+      return views.length ? views : [CAM.productArt(p)];
+    }
+    return [CAM.productArt(p, { cutaway: true }), CAM.productArt(p, { cutaway: false })];
+  };
+
+  /** Price, compare-at and saving for one size. */
+  CAM.sizeDeal = (p, size) => {
+    const price = p.prices[size];
+    const was = p.compareAt && p.compareAt[size] > price ? p.compareAt[size] : 0;
+    return { price, was, save: was ? was - price : 0 };
+  };
+  /** Biggest saving across sizes, used to rank deals. */
+  CAM.bestSaving = (p) => Math.max(0, ...p.sizes.filter((s) => p.prices[s] != null).map((s) => CAM.sizeDeal(p, s).save));
+
   CAM.productCard = (p) => {
+    const sizes = p.sizes.filter((s) => p.prices[s] != null);
     const from = CAM.fromPrice(p);
-    const fromSize = Object.keys(p.prices).find((k) => p.prices[k] === from);
-    const was = p.compareAt && p.compareAt[fromSize];
+    const fromSize = sizes.find((k) => p.prices[k] === from) || sizes[0];
+    const d = CAM.sizeDeal(p, fromSize);
+    const soldOut = p.soldOut || [];
+    const views = CAM.productViews(p);
     const meta = p.type === 'mattress'
-      ? `<span class="chip chip-soft">${p.firmnessLabel}</span><span class="chip chip-soft">${p.height} in</span>`
+      ? `<span class="chip chip-soft">${CAM.esc(p.firmnessLabel || '')}</span><span class="chip chip-soft">${p.height} in</span>`
       : (p.style ? `<span class="chip chip-soft">${CAM.esc(p.style)}</span>` : '');
     const swatches = (p.options.find((o) => o.type === 'swatch')?.choices || [])
-      .map((c) => `<span class="dot" style="background:${c.swatch}" title="${CAM.esc(c.label)}"></span>`).join('');
-    return `<article class="card product-card">
-      <a href="product.html?id=${p.id}" class="card-media" aria-label="${CAM.esc(p.name)}" style="--tint:${p.colors.trim}">
-        ${p.badge ? `<span class="badge${p.sale && p.sale.badge ? ' badge-sale' : ''}">${CAM.esc(p.badge)}</span>` : (p.sale ? '<span class="badge badge-sale">Sale</span>' : '')}
-        ${CAM.productArt(p, { cutaway: true })}
-      </a>
+      .map((c, i) => `<button type="button" class="dot" data-go="${i}" style="background:${c.swatch}" title="${CAM.esc(c.label)}" aria-label="Show ${CAM.esc(c.label)}"></button>`).join('');
+    const badge = p.badge ? `<span class="badge${p.sale && p.sale.badge ? ' badge-sale' : ''}">${CAM.esc(p.badge)}</span>` : (p.sale ? '<span class="badge badge-sale">Sale</span>' : '');
+    const href = `product.html?id=${encodeURIComponent(p.id)}`;
+    return `<article class="card product-card" data-id="${CAM.esc(p.id)}" data-deals="${CAM.esc(JSON.stringify(Object.fromEntries(sizes.map((s) => { const x = CAM.sizeDeal(p, s); return [s, [x.price, x.was]]; }))))}">
+      <div class="card-media" style="--tint:${p.colors.trim}">
+        ${badge}
+        <span class="save-tag" ${d.save ? '' : 'hidden'}>Save <b>${CAM.money0(d.save)}</b></span>
+        <a href="${href}" class="cm-track" aria-label="${CAM.esc(p.name)}" draggable="false">
+          ${views.map((v) => `<span class="cm-slide">${v}</span>`).join('')}
+        </a>
+        ${views.length > 1 ? `
+        <button type="button" class="cm-nav cm-prev" aria-label="Previous picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button type="button" class="cm-nav cm-next" aria-label="Next picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
+        <div class="cm-dots" aria-hidden="true">${views.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+      </div>
       <div class="card-body">
         <div class="card-kicker">${CAM.esc(p.category)}</div>
-        <h3><a href="product.html?id=${p.id}">${CAM.esc(p.name)}</a></h3>
+        <h3><a href="${href}" class="card-link">${CAM.esc(p.name)}</a></h3>
         <p class="muted small">${CAM.esc(p.tagline)}</p>
-        <div class="rating small">${CAM.stars(p.rating)} <span>${p.rating} (${p.reviewCount.toLocaleString('en-CA')})</span></div>
+        <div class="rating small">${CAM.stars(p.rating)} <span>${p.rating} (${(p.reviewCount || 0).toLocaleString('en-CA')})</span></div>
         <div class="card-meta">${meta}${swatches ? `<span class="dots">${swatches}</span>` : ''}</div>
+        <div class="size-chips" role="group" aria-label="Sizes">${sizes.map((s) => `<button type="button" class="size-chip" data-size="${s}" aria-pressed="${s === fromSize}"${soldOut.includes(s) ? ' data-out="1" title="Back soon"' : ''}>${CAM.esc(CAM.sizeShort(s))}</button>`).join('')}</div>
         <div class="card-foot">
-          <div class="price"><small>From</small> ${CAM.money(from)} ${was ? `<s>${CAM.money(was)}</s>` : ''}</div>
-          <span class="muted small">${p.sizes.length} sizes</span>
+          <div class="price${d.was ? ' on-sale' : ''}"><small class="price-label">From</small> <span class="price-now">${CAM.money(d.price)}</span> <s ${d.was ? '' : 'hidden'}>${d.was ? CAM.money(d.was) : ''}</s></div>
+          <a class="btn btn-dark btn-sm card-cta" href="${href}&size=${fromSize}">View</a>
         </div>
         ${p.inStock ? '' : '<div class="stock-out">Back in stock soon</div>'}
       </div>

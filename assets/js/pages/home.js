@@ -36,17 +36,92 @@
   /* ---------- Product art ---------- */
   const first = (type) => products.find((p) => p.type === type);
   const heroP = byId(hero.productId) || byId('haven-upholstered') || first('bed') || products[0];
-  if (heroP) document.getElementById('hero-svg').innerHTML = CAM.productArt(heroP);
   const catM = byId('cloud-nine-hybrid') || first('mattress');
   const catB = byId('oakridge-platform') || first('bed');
   if (catM) document.getElementById('cat-mattress-art').innerHTML = CAM.productArt(catM);
   if (catB) document.getElementById('cat-bed-art').innerHTML = CAM.productArt(catB);
 
-  // Best sellers: products ticked "Featured" in the admin (up to 8), else a default set.
-  let featured = products.filter((p) => p.featured).slice(0, 8);
-  if (!featured.length) featured = ['cloud-nine-hybrid', 'maple-latex-natural', 'oakridge-platform', 'stowaway-storage'].map(byId).filter(Boolean);
-  if (!featured.length) featured = products.slice(0, 4);
-  document.getElementById('featured').innerHTML = featured.map(CAM.productCard).join('');
+  // Best sellers: products ticked "Featured" in the admin, else a default set.
+  let featured = products.filter((p) => p.featured);
+  if (!featured.length) featured = ['cloud-nine-hybrid', 'maple-latex-natural', 'oakridge-platform', 'stowaway-storage', 'haven-upholstered', 'frost-cool-gel'].map(byId).filter(Boolean);
+  if (!featured.length) featured = products.slice(0, 6);
+  const byRating = (a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount;
+
+  /* ---------- Hero slideshow: the hero product first, then the best sellers ---------- */
+  const heroList = [heroP, ...featured, ...products.slice().sort(byRating)].filter((p, i, a) => p && a.indexOf(p) === i).slice(0, 5);
+  const hs = document.getElementById('hero-slider');
+  hs.innerHTML = heroList.map((p) => {
+    const from = CAM.fromPrice(p);
+    const save = CAM.bestSaving(p);
+    return `<div class="hs-slide" role="group" aria-roledescription="slide" aria-label="${CAM.esc(p.name)}">
+      <a class="hs-art" href="product.html?id=${encodeURIComponent(p.id)}" tabindex="-1" aria-label="${CAM.esc(p.name)}">${CAM.productArt(p, { cutaway: true })}</a>
+      <a class="hs-cap" href="product.html?id=${encodeURIComponent(p.id)}">
+        <span class="hs-kicker">${CAM.esc(p.badge || p.category)}</span>
+        <b>${CAM.esc(p.name)}</b>
+        <span class="hs-price">From ${CAM.money0(from)}${save ? ` <em>Save up to ${CAM.money0(save)}</em>` : ''}</span>
+      </a>
+    </div>`;
+  }).join('') + (heroList.length > 1 ? `<div class="hs-controls">
+      <button type="button" class="hs-arrow" data-hs="-1" aria-label="Previous product"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="hs-dots">${heroList.map((p, i) => `<button type="button" aria-label="Show ${CAM.esc(p.name)}" aria-pressed="${i === 0}"></button>`).join('')}</div>
+      <button type="button" class="hs-arrow" data-hs="1" aria-label="Next product"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>` : '');
+  CAM.heroSlider(hs);
+
+  /* ---------- Offers ticker, worked out from real prices ---------- */
+  const mattresses = products.filter((p) => p.type === 'mattress');
+  const beds = products.filter((p) => p.type === 'bed');
+  const maxSave = (list) => Math.max(0, ...list.map(CAM.bestSaving));
+  const minFrom = (list) => (list.length ? Math.min(...list.map(CAM.fromPrice)) : 0);
+  const sales = products.map((p) => p.sale).filter((x) => x && x.name);
+  const sale = sales.find((x) => x.endsAt && new Date(x.endsAt) > new Date()) || sales[0];
+  const offers = [
+    sale && `${sale.name}${sale.endsAt ? ` · ends ${new Date(sale.endsAt).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })}` : ''}`,
+    maxSave(mattresses) && `Save up to ${CAM.money0(maxSave(mattresses))} on mattresses`,
+    maxSave(beds) && `Save up to ${CAM.money0(maxSave(beds))} on beds & frames`,
+    minFrom(mattresses) && `Mattresses from ${CAM.money0(minFrom(mattresses))}`,
+    minFrom(beds) && `Beds from ${CAM.money0(minFrom(beds))}`,
+    'Every Canadian size, Twin to California King',
+    '10-year warranty on every mattress',
+    'Delivery across Canada',
+  ].filter(Boolean);
+  const tickerItems = offers.map((o) => `<span>${CAM.esc(o)}</span>`).join('<i aria-hidden="true">✦</i>');
+  document.getElementById('ticker-track').innerHTML = `<div>${tickerItems}<i aria-hidden="true">✦</i></div><div aria-hidden="true">${tickerItems}<i aria-hidden="true">✦</i></div>`;
+
+  /* ---------- Shop by category: swipeable tiles ---------- */
+  const cats = [...new Set(products.map((p) => p.category).filter(Boolean))].map((c) => {
+    const list = products.filter((p) => p.category === c);
+    return { name: c, list, top: list.slice().sort(byRating)[0], save: maxSave(list), from: minFrom(list) };
+  });
+  document.getElementById('cat-tiles').innerHTML = cats.map((c) => `<a class="cat-tile" href="shop.html?category=${encodeURIComponent(c.name)}" style="--tint:${c.top.colors.trim}">
+      <span class="ct-art">${CAM.productArt(c.top, { cutaway: true })}</span>
+      <b>${CAM.esc(c.name)}</b>
+      <span class="small muted">${c.list.length} ${c.list[0].type === 'bed' ? 'bed' : 'mattress'}${c.list.length === 1 ? '' : (c.list[0].type === 'bed' ? 's' : 'es')} · from ${CAM.money0(c.from)}</span>
+      ${c.save ? `<span class="ct-save">Save up to ${CAM.money0(c.save)}</span>` : ''}
+    </a>`).join('');
+  CAM.rail(document.getElementById('rail-cats'));
+
+  /* ---------- Product rows ---------- */
+  const deals = products.filter((p) => CAM.bestSaving(p) > 0).sort((a, b) => CAM.bestSaving(b) - CAM.bestSaving(a));
+  if (deals.length) {
+    document.getElementById('deals-section').hidden = false;
+    const ending = sale && sale.endsAt && new Date(sale.endsAt) > new Date() ? sale : null;
+    document.getElementById('deals').innerHTML = CAM.railHTML({
+      id: 'rail-deals', eyebrow: sale ? CAM.esc(sale.name) : 'Hot deals',
+      title: `Save up to ${CAM.money0(maxSave(deals))}`, link: 'shop.html?sort=savings', linkLabel: 'Shop all deals',
+      extra: ending ? '<div class="countdown" id="deal-countdown" hidden><span>Ends in</span> <span class="cd-time"></span></div>' : '',
+      cards: deals.map(CAM.productCard).join(''),
+    });
+    CAM.rail(document.getElementById('rail-deals'), { autoplay: 3800 });
+    if (ending) CAM.countdown(document.getElementById('deal-countdown'), ending.endsAt);
+  }
+  const featTitle = get('featuredTitle') || 'Best sellers this season';
+  document.getElementById('featured-wrap').innerHTML = CAM.railHTML({ id: 'rail-featured', eyebrow: 'Customer favourites', title: CAM.esc(featTitle), link: 'shop.html', linkLabel: 'View all products', cards: featured.map(CAM.productCard).join('') });
+  CAM.rail(document.getElementById('rail-featured'));
+  document.getElementById('mattress-wrap').innerHTML = CAM.railHTML({ id: 'rail-mattress', eyebrow: 'Mattresses', title: 'Find your perfect feel', link: 'shop.html?type=mattress', linkLabel: 'All mattresses', cards: mattresses.slice().sort(byRating).map(CAM.productCard).join('') });
+  CAM.rail(document.getElementById('rail-mattress'));
+  document.getElementById('bed-wrap').innerHTML = CAM.railHTML({ id: 'rail-bed', eyebrow: 'Beds & frames', title: 'Frames for every room', link: 'shop.html?type=bed', linkLabel: 'All beds', cards: beds.slice().sort(byRating).map(CAM.productCard).join('') });
+  CAM.rail(document.getElementById('rail-bed'));
 
   /* ---------- Reviews ---------- */
   const grid = document.getElementById('reviews-grid');
