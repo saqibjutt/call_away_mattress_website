@@ -11,7 +11,7 @@
     if (v == null || v === '') return;
     if (el.dataset.home === 'hero.proof') {
       const m = String(v).match(/^([\d.]+)\s+(.*)$/);
-      el.innerHTML = m ? `<b style="color:var(--navy)">${CAM.esc(m[1])}</b>&nbsp;${CAM.esc(m[2])}` : CAM.esc(v);
+      el.innerHTML = m ? `<b style="color:var(--navy)" data-count>${CAM.esc(m[1])}</b>&nbsp;${CAM.esc(m[2])}` : CAM.esc(v);
     } else el.textContent = v;
   });
   const hero = home.hero || {};
@@ -108,7 +108,7 @@
     const ending = sale && sale.endsAt && new Date(sale.endsAt) > new Date() ? sale : null;
     document.getElementById('deals').innerHTML = CAM.railHTML({
       id: 'rail-deals', eyebrow: sale ? CAM.esc(sale.name) : 'Hot deals',
-      title: `Save up to ${CAM.money0(maxSave(deals))}`, link: 'shop.html?sort=savings', linkLabel: 'Shop all deals',
+      title: `Save up to <span data-count>${CAM.money0(maxSave(deals))}</span>`, link: 'shop.html?sort=savings', linkLabel: 'Shop all deals',
       extra: ending ? '<div class="countdown" id="deal-countdown" hidden><span>Ends in</span> <span class="cd-time"></span></div>' : '',
       cards: deals.map(CAM.productCard).join(''),
     });
@@ -164,6 +164,7 @@
   }).join('');
 
   CAM.reveal();
+  if (CAM.countUp) CAM.countUp();
 
   /* ---------- Newsletter ---------- */
   const nl = document.getElementById('newsletter-form');

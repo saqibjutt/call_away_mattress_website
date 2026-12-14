@@ -739,3 +739,84 @@ img, svg { max-width: 100%; }
 @media (max-width: 380px) { .rail { --per: 1.15; } .size-chip { padding: .34rem .42rem; } }
 @media (min-width: 1600px) { .rail { --per: 4.6; } .rail-cats { --per: 7; } }
 @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } .ticker { overflow-x: auto; } }
+
+/* ===== Premium motion layer (transform/opacity only, GPU friendly) ===== */
+/* Smooth fade between pages in browsers that support it (no JavaScript cost). */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vt-out .22s ease both; }
+::view-transition-new(root) { animation: vt-in .32s var(--ease, ease) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Reading progress line */
+.scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 120; background: linear-gradient(90deg, var(--coral), #f0a088); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; will-change: transform; }
+
+/* Softer, deeper scroll reveal */
+.motion .reveal { transform: translateY(26px) scale(.985); transition: opacity .7s var(--ease) var(--d, 0ms), transform .8s var(--ease) var(--d, 0ms); }
+.motion .rail-track > .reveal { transform: translateX(40px); }
+.motion .rail-track > .reveal.in { transform: none; }
+
+/* Section heads: the eyebrow gets a small line that draws in */
+.motion .section-head .eyebrow { position: relative; padding-left: 0; transition: padding-left .6s var(--ease) .15s; }
+.motion .section-head .eyebrow::before { content: ''; position: absolute; left: 0; top: 50%; width: 22px; height: 2px; background: var(--coral); border-radius: 2px; transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease) .15s; }
+.motion .section-head.in .eyebrow { padding-left: 32px; }
+.motion .section-head.in .eyebrow::before { transform: scaleX(1); }
+.motion .section-head h2 { transition: opacity .8s var(--ease) .08s, transform .8s var(--ease) .08s; }
+.motion .section-head.reveal:not(.in) h2 { opacity: 0; transform: translateY(14px); }
+
+/* Product cards: light sweep across the picture, arrow nudge on the button */
+.card-media::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.45) 50%, transparent 65%); transform: translateX(-110%); }
+.product-card:hover .card-media::after { transform: translateX(110%); transition: transform .9s var(--ease); }
+.product-card { will-change: transform; }
+.product-card:hover { box-shadow: 0 24px 50px rgba(11,42,85,.16), 0 2px 6px rgba(11,42,85,.06); }
+.card-cta { position: relative; overflow: hidden; }
+.card-cta::after { content: '→'; display: inline-block; width: 0; opacity: 0; transition: width .25s var(--ease), opacity .25s, margin .25s; }
+.product-card:hover .card-cta::after { width: 1em; margin-left: .3rem; opacity: 1; }
+.save-tag { animation: none; }
+.motion .product-card.in .save-tag { animation: tag-pop .5s var(--ease-spring) calc(var(--d, 0ms) + .35s) both; }
+@keyframes tag-pop { from { transform: scale(.4); opacity: 0; } }
+.size-chip { transition: background-color .2s, border-color .2s, color .2s, transform .15s var(--ease); }
+.size-chip:active { transform: scale(.94); }
+
+/* Button ripple */
+:where(.btn) { position: relative; } .btn { overflow: hidden; isolation: isolate; }
+.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .18; transform: scale(0); animation: ripple .65s var(--ease) forwards; pointer-events: none; z-index: -1; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+
+/* Hero: art drifts with the mouse; active slide breathes slowly */
+.hero-art { --px: 0; --py: 0; }
+.hero-art .hero-slider { transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0); transition: transform .6s var(--ease); }
+.hero-art .blob { translate: calc(var(--px) * 14px) calc(var(--py) * 10px); transition: translate .8s var(--ease); }
+.hero-art .float-card { translate: calc(var(--px) * 18px) calc(var(--py) * 14px); transition: translate .5s var(--ease); }
+.motion .hs-slide.on .hs-art { animation: breathe 9s ease-in-out infinite alternate; }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.035); } }
+.motion .hs-slide.on .hs-cap { animation: cap-in .6s var(--ease) .15s both; }
+@keyframes cap-in { from { opacity: 0; transform: translateY(14px); } }
+.hero h1 { background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 45%, var(--navy-2) 50%, var(--navy) 55%, var(--navy) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; }
+.motion .hero h1 { -webkit-text-fill-color: transparent; animation: rise-in .7s var(--ease) both, sheen 2.4s var(--ease) 1s both; }
+@keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* Trust strip, category tiles and reviews */
+.trust-item .ico { transition: transform .35s var(--ease-spring), background-color .25s, color .25s; }
+.trust-item:hover .ico { transform: translateY(-3px) rotate(-6deg); background: var(--coral); color: #fff; }
+.cat-tile b { transition: color .2s; } .cat-tile:hover b { color: var(--coral-2); }
+.reviews .card { transition: transform .3s var(--ease), box-shadow .3s; }
+.reviews .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+
+/* Rail arrows: gentle press */
+.rail-btn { transition: background-color .2s, color .2s, opacity .2s, transform .15s var(--ease); }
+.rail-btn:active:not(:disabled) { transform: scale(.9); }
+
+/* Count-up numbers keep their width steady */
+[data-count] { font-variant-numeric: tabular-nums; }
+
+/* Fly-to-cart ghost */
+.fly-ghost { position: fixed; z-index: 200; pointer-events: none; margin: 0; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(11,42,85,.25)); }
+
+/* Mobile: keep it light */
+@media (hover: none) { .card-media::after { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .scroll-progress { display: none; }
+  .hero-art .hero-slider, .hero-art .blob, .hero-art .float-card { transform: none !important; translate: none !important; }
+}

@@ -136,6 +136,7 @@
       root.querySelectorAll('[data-panel]').forEach((pn) => (pn.hidden = pn.dataset.panel !== t.dataset.tab));
     }));
     root.querySelector('#add').addEventListener('click', () => {
+      if (CAM.flyToCart) CAM.flyToCart(root.querySelector('.gallery-main svg, .gallery-main img'));
       CAM.cart.add(p.id, sel.size, { ...sel.options }, sel.qty);
       CAM.toast(`<b>${CAM.esc(p.name)}</b> (${CAM.sizeById(sel.size).label}) added to cart`, 'cart.html', 'View cart');
     });
