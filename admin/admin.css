@@ -369,3 +369,8 @@ select.pos-tbtn { appearance: auto; }
 .st-more p { margin: .2rem 0 .5rem; }
 @media (max-width: 560px) { .st-more { grid-template-columns: 1fr; } }
 .st-more #stp { grid-template-columns: 1fr; }
+
+/* List editors: a single field uses the full width; text boxes grow with their text */
+.a-rep-fields > .a-field:only-child { grid-column: 1 / -1; }
+.a-rep-fields textarea.autogrow { resize: vertical; min-height: 2.4rem; overflow: hidden; line-height: 1.45; }
+.a-col.side .a-rep-fields { grid-template-columns: 1fr; }

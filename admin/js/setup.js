@@ -11,7 +11,7 @@
     const draw = () => {
       el.innerHTML = `${items.map((it, i) => `<div class="a-rep" data-i="${i}">
         <div class="a-rep-fields">${fields.map(([k, label, type, attrs]) => type === 'textarea'
-          ? `<label class="a-field span-2"><span>${A.esc(label)}</span><textarea data-k="${k}" rows="2">${A.esc(it[k] ?? '')}</textarea></label>`
+          ? `<label class="a-field span-2"><span>${A.esc(label)}</span><textarea data-k="${k}" rows="1" class="autogrow">${A.esc(it[k] ?? '')}</textarea></label>`
           : `<label class="a-field"><span>${A.esc(label)}</span><input data-k="${k}" type="${type || 'text'}" value="${A.esc(it[k] ?? '')}" ${attrs || ''}></label>`).join('')}</div>
         <div class="a-rep-tools"><button type="button" class="icon-x" data-up title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="icon-x" data-rm title="Remove">×</button></div></div>`).join('')}
         <button type="button" class="link-btn small" data-add>${addLabel}</button>`;
@@ -22,6 +22,8 @@
         r.querySelector('[data-up]').addEventListener('click', () => { items.splice(i - 1, 0, items.splice(i, 1)[0]); draw(); });
       });
       el.querySelector('[data-add]').addEventListener('click', () => { items.push({ ...blankItem }); draw(); });
+      const grow = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+      el.querySelectorAll('textarea.autogrow').forEach((t) => { requestAnimationFrame(() => grow(t)); t.addEventListener('input', () => grow(t)); });
     };
     draw();
     return items;
@@ -202,6 +204,12 @@
           ${A.field('ann_enabled', 'Show the bar', ann.enabled, { type: 'checkbox' })}
           ${A.field('ann_phone', 'Add the store phone number', ann.showPhone, { type: 'checkbox' })}
         </div></section>
+        <section class="a-card"><h3>Website menu</h3><p class="muted small" style="margin-top:0">The links across the top of the website (and in the phone menu). Use ↑ to change the order. Click in a Link box to pick a category, product type or page, or type any web address.</p>
+          <div id="ed-menu"></div>
+          <datalist id="menu-links">${menuLinks.map(([v, l]) => `<option value="${A.esc(v)}">${A.esc(l)}</option>`).join('')}</datalist>
+          <button type="button" class="link-btn small" id="menu-reset">Reset to the standard menu</button></section>
+        <section class="a-card"><h3>Product page: Delivery tab</h3><p class="muted small" style="margin-top:0">The list shown under "Delivery" on every product page. Add, edit, delete or reorder lines. You can use {standard}, {removal}, {city} and {warranty} and they fill in from Settings and each product. Lines with {warranty} are hidden when a product has no warranty set.</p>
+          <div id="ed-delivery"></div></section>
         <section class="a-card"><h3>Home page hero</h3><div class="a-form">
           ${A.field('eyebrow', 'Small heading', h.eyebrow)}
           ${A.field('productId', 'Product in the picture', h.productId, { options: products.map((p) => [p.id, p.name]) })}
@@ -218,13 +226,7 @@
         <section class="a-card"><h3>Reviews</h3><div id="ed-reviews"></div></section>
         <section class="a-card"><h3>Questions and answers</h3><div id="ed-faq"></div></section>
       </div><div class="a-col side">
-        <section class="a-card"><h3>Website menu</h3><p class="muted small" style="margin-top:0">The links across the top of the website (and in the phone menu). Use ↑ to change the order. Click in a Link box to pick a category, product type or page, or type any web address.</p>
-          <div id="ed-menu"></div>
-          <datalist id="menu-links">${menuLinks.map(([v, l]) => `<option value="${A.esc(v)}">${A.esc(l)}</option>`).join('')}</datalist>
-          <button type="button" class="link-btn small" id="menu-reset">Reset to the standard menu</button></section>
-                <section class="a-card"><h3>Product page: Delivery tab</h3><p class="muted small" style="margin-top:0">The list shown under "Delivery" on every product page. Add, edit, delete or reorder lines. You can use {standard}, {removal}, {city} and {warranty} and they fill in from Settings and each product. Lines with {warranty} are hidden when a product has no warranty set.</p>
-          <div id="ed-delivery"></div></section>
-        <section class="a-card"><h3>Best sellers</h3><div class="a-form one">${A.field('featuredTitle', 'Section title', home.featuredTitle)}</div><p class="muted small">Choose which products appear with "Feature in home page best sellers" on each product.</p></section>
+                <section class="a-card"><h3>Best sellers</h3><div class="a-form one">${A.field('featuredTitle', 'Section title', home.featuredTitle)}</div><p class="muted small">Choose which products appear with "Feature in home page best sellers" on each product.</p></section>
         <section class="a-card"><h3>Visit us</h3><div class="a-form one">${A.field('visit_title', 'Title', home.visit.title)}${A.field('visit_text', 'Text', home.visit.text, { type: 'textarea' })}</div><p class="muted small">Address, phone and hours come from Settings.</p></section>
         <section class="a-card"><h3>Newsletter</h3><div class="a-form one">${A.field('nl_title', 'Title', home.newsletter.title)}${A.field('nl_text', 'Text', home.newsletter.text, { type: 'textarea' })}</div></section>
       </div></div></form>`;
@@ -232,7 +234,7 @@
       'Standard delivery for {standard} per order', 'Old mattress removal for {removal}', 'Pickup from our {city} showroom',
       '{warranty}-year warranty against manufacturing defects', 'Delivered in 3 to 7 business days in most of Canada',
     ]).map((t) => ({ text: typeof t === 'string' ? t : (t && t.text) || '' }));
-    listEditor(view.querySelector('#ed-delivery'), deliveryInfo, [['text', 'Line']], { addLabel: '+ Add line' });
+    listEditor(view.querySelector('#ed-delivery'), deliveryInfo, [['text', 'Line', 'textarea']], { addLabel: '+ Add line' });
     const menuEd = view.querySelector('#ed-menu');
     listEditor(menuEd, menu, [['label', 'Menu text'], ['link', 'Link', 'text', 'list="menu-links" placeholder="shop.html?category=Bedsheets"']], { addLabel: '+ Add menu item' });
     view.querySelector('#menu-reset').addEventListener('click', () => { menu.splice(0, menu.length, ...JSON.parse(JSON.stringify(DEFAULT_MENU))); listEditor(menuEd, menu, [['label', 'Menu text'], ['link', 'Link', 'text', 'list="menu-links"']], { addLabel: '+ Add menu item' }); });
