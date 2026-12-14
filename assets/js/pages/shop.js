@@ -22,6 +22,32 @@
   const FIRM = [['soft', 'Soft / plush'], ['medium', 'Medium'], ['medium-firm', 'Medium-firm'], ['firm', 'Firm']];
   const uniq = (arr) => [...new Set(arr)].sort();
 
+  const hasBedding = all.some((p) => p.type === 'bedding');
+  $('f-type').querySelector('[data-v="bedding"]').hidden = !hasBedding;
+  const TYPES = [['', 'All'], ['mattress', 'Mattresses'], ['bed', 'Beds & frames'], ...(hasBedding ? [['bedding', 'Bedding']] : [])];
+
+  /* Quick filters on the main screen: type, category and size chips (swipe sideways on phones). */
+  function renderQuick() {
+    const keep = ['qf-type', 'qf-cat', 'qf-size'].map((id) => $(id).scrollLeft);
+    requestAnimationFrame(() => ['qf-type', 'qf-cat', 'qf-size'].forEach((id, i) => { $(id).scrollLeft = keep[i]; }));
+    $('qf-type').innerHTML = TYPES.map(([v, l]) => `<button type="button" class="qf-chip" data-type="${v}" aria-pressed="${state.type === v}">${CAM.esc(l)}</button>`).join('');
+    const cats = [...new Set(scoped().map((p) => p.category).filter(Boolean))];
+    if (state.category && !cats.includes(state.category)) cats.unshift(state.category);
+    const allLabel = state.type ? (TYPES.find((t) => t[0] === state.type) || TYPES[0])[1] : 'Everything';
+    $('qf-cat').innerHTML = cats.length ? `<button type="button" class="qf-chip qf-cat" data-cat="" aria-pressed="${!state.category}"><span class="qf-ico qf-all" aria-hidden="true">✦</span>${CAM.esc(allLabel)}</button>` + cats.map((c) => {
+      const list = all.filter((p) => p.category === c);
+      const top = list.slice().sort((a, b) => b.rating - a.rating)[0];
+      return `<button type="button" class="qf-chip qf-cat" data-cat="${CAM.esc(c)}" aria-pressed="${state.category === c}">${top ? `<span class="qf-ico" style="--tint:${top.colors.trim}">${CAM.productArt(top, { cutaway: false })}</span>` : ''}${CAM.esc(c)} <span class="qf-n">${list.length}</span></button>`;
+    }).join('') : '';
+    $('qf-size').innerHTML = meta.sizes.map((s) => `<button type="button" class="qf-chip qf-size" data-size="${s.id}" aria-pressed="${state.size.includes(s.id)}">${CAM.esc(s.label)}</button>`).join('');
+  }
+  $('quick-filters').addEventListener('click', (e) => {
+    const b = e.target.closest('.qf-chip'); if (!b) return;
+    if (b.dataset.type != null) { const t = $('f-type').querySelector(`[data-v="${b.dataset.type}"]`); if (t) t.click(); return; }
+    if (b.dataset.cat != null) { state.category = b.dataset.cat; update(); return; }
+    if (b.dataset.size) { const v = b.dataset.size; state.size = state.size.includes(v) ? state.size.filter((x) => x !== v) : [...state.size, v]; update(); }
+  });
+
   function scoped() { return all.filter((p) => !state.type || p.type === state.type); }
 
   function checkboxList(el, key, options) {
@@ -40,7 +66,7 @@
     if (s.category && p.category !== s.category) return false;
     if (s.size.length && !s.size.some((z) => p.sizes.includes(z))) return false;
     if (s.firmness.length && (p.type !== 'mattress' || !s.firmness.includes(p.firmnessGroup))) return false;
-    if (s.style.length && (p.type !== 'bed' || !s.style.includes(p.style))) return false;
+    if (s.style.length && (p.type === 'mattress' || !s.style.includes(p.style))) return false;
     if (s.material.length && !s.material.some((m) => p.materials.includes(m))) return false;
     const from = CAM.fromPrice(p);
     if (s.min && from < +s.min) return false;
@@ -75,9 +101,11 @@
     }));
     $('g-firmness').hidden = state.type === 'bed';
     $('g-style').hidden = state.type === 'mattress';
+    $('g-style-title').textContent = state.type === 'bed' ? 'Bed style' : state.type === 'bedding' ? 'Kind' : 'Style';
     checkboxList($('f-firmness'), 'firmness', FIRM);
-    checkboxList($('f-style'), 'style', uniq(all.filter((p) => p.type === 'bed').map((p) => p.style)).map((s) => [s, s]));
+    checkboxList($('f-style'), 'style', uniq(all.filter((p) => p.type !== 'mattress' && p.style && (!state.type || p.type === state.type)).map((p) => p.style)).map((s) => [s, s]));
     checkboxList($('f-material'), 'material', uniq(scoped().flatMap((p) => p.materials)).map((m) => [m, m]));
+    renderQuick();
     $('f-min').value = state.min; $('f-max').value = state.max; $('f-stock').checked = state.stock; $('sort').value = state.sort;
   }
 
@@ -103,12 +131,13 @@
       if (Array.isArray(v) ? v.length : v && !(k === 'sort' && v === 'featured')) p.set(k, Array.isArray(v) ? v.join(',') : v === true ? '1' : v);
     }
     history.replaceState(null, '', p.toString() ? `?${p}` : location.pathname);
+    if (CAM.renderMenu) CAM.renderMenu(); // highlight the menu item that matches the new filters
   }
 
   function update() {
-    const titles = { mattress: ['Mattresses', 'Memory foam, hybrid, latex and innerspring in every Canadian size.'], bed: ['Beds & frames', 'Platform, storage, upholstered, metal, bunk and adjustable bases.'], '': ['Shop all', 'Mattresses and beds in every Canadian size.'] };
-    let [title, sub] = titles[state.type];
-    if (state.category) title = `${state.category} ${state.type === 'bed' ? 'beds' : 'products'}`;
+    const titles = { mattress: ['Mattresses', 'Memory foam, hybrid, latex and innerspring in every Canadian size.'], bed: ['Beds & frames', 'Platform, storage, upholstered, metal, bunk and adjustable bases.'], bedding: ['Bedding & accessories', 'Sheets, pillows and protectors to finish your bed.'], '': ['Shop all', 'Mattresses, beds and bedding in every Canadian size.'] };
+    let [title, sub] = titles[state.type] || titles[''];
+    if (state.category) title = state.category;
     if (state.q) title = `Results for “${state.q}”`;
     $('shop-title').textContent = title; $('crumb').textContent = title; $('shop-sub').textContent = sub;
     document.title = `${title} | Call Away Mattress & Furniture`;
@@ -130,6 +159,7 @@
 
   $('f-type').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     state.type = b.dataset.v;
+    if (state.category && !all.some((p) => p.category === state.category && (!state.type || p.type === state.type))) state.category = '';
     if (state.type === 'bed') state.firmness = [];
     if (state.type === 'mattress') state.style = [];
     state.material = state.material.filter((m) => scoped().some((p) => p.materials.includes(m)));

@@ -1,7 +1,40 @@
 /* Shared header, footer, toasts and product cards. */
 (function (CAM) {
   const page = document.body.dataset.page || '';
-  const link = (href, label, key) => `<a href="${href}" class="${page === key ? 'active' : ''}"${page === key ? ' aria-current="page"' : ''}>${label}</a>`;
+
+  /* Top menu. Admin > Website content > Menu can replace these. */
+  const DEFAULT_MENU = [
+    { label: 'Mattresses', link: 'shop.html?type=mattress' },
+    { label: 'Beds & Frames', link: 'shop.html?type=bed' },
+    { label: 'Shop all', link: 'shop.html' },
+    { label: 'Size guide', link: 'sizes.html' },
+    { label: 'Visit us', link: 'index.html#visit' },
+  ];
+  const safeHref = (h) => (/^\s*(javascript|data|vbscript):/i.test(h) ? '#' : h);
+  function isActive(href) {
+    let u; try { u = new URL(href, location.href); } catch { return false; }
+    if (u.origin !== location.origin || u.hash) return false;
+    const file = (p) => p.split('/').pop() || 'index.html';
+    const here = new URLSearchParams(location.search);
+    if (file(location.pathname) === 'product.html') return file(u.pathname) === 'shop.html' && u.searchParams.get('type') === page && [...u.searchParams.keys()].length === 1;
+    if (file(u.pathname) !== file(location.pathname)) return false;
+    const want = [...u.searchParams.entries()];
+    if (!want.length) return !['type', 'category', 'sort'].some((k) => here.get(k));
+    return want.every(([k, v]) => here.get(k) === v);
+  }
+  function menuHTML(items) {
+    return items.filter((m) => m && m.label && m.link).map((m) => {
+      const on = isActive(m.link);
+      const ext = /^https?:/i.test(m.link) && !m.link.includes(location.host);
+      return `<a href="${CAM.esc(safeHref(m.link))}" class="${on ? 'active' : ''}"${on ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${CAM.esc(m.label)}</a>`;
+    }).join('');
+  }
+  let menuItems = DEFAULT_MENU;
+  CAM.renderMenu = (items) => {
+    const box = document.querySelector('.nav-links');
+    if (Array.isArray(items) && items.some((m) => m && m.label && m.link)) menuItems = items;
+    if (box) box.innerHTML = menuHTML(menuItems);
+  };
 
   function header() {
     const el = document.createElement('header');
@@ -17,11 +50,7 @@
           <div class="drawer-head"><span class="brand"><img src="assets/img/brand/mark.png" alt="" width="56" height="30" class="brand-mark"><span><strong>Call Away</strong><small>Mattress &amp; Furniture</small></span></span>
             <button type="button" class="icon-btn drawer-close" aria-label="Close menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
           <form class="drawer-search" action="shop.html" role="search"><label class="sr-only" for="dq">Search products</label><input id="dq" name="q" type="search" placeholder="Search mattresses, beds…"></form>
-          ${link('shop.html?type=mattress', 'Mattresses', 'mattress')}
-          ${link('shop.html?type=bed', 'Beds &amp; Frames', 'bed')}
-          ${link('shop.html', 'Shop all', 'shop')}
-          ${link('sizes.html', 'Size guide', 'sizes')}
-          ${link('index.html#visit', 'Visit us', 'visit')}
+          <div class="nav-links">${menuHTML(DEFAULT_MENU)}</div>
           <div class="drawer-foot"><a href="track.html">Track your order</a><a href="cart.html">View cart</a><a href="tel:+18005550199" data-store-phone class="drawer-call">1-800-555-0199</a></div>
         </nav>
         <form class="search" action="shop.html" role="search">
@@ -47,7 +76,7 @@
     backdrop.addEventListener('click', () => setOpen(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setOpen(false); toggle.focus(); } });
     window.addEventListener('resize', () => { if (window.innerWidth > 900) setOpen(false); });
-    el.querySelectorAll('.main-nav a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    el.querySelector('.main-nav').addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
   }
 
   function footer() {
@@ -111,7 +140,7 @@
     if (p.images && p.images.length) {
       return p.images.slice(0, max).map((src, i) => `<img src="${CAM.esc(src)}" alt="${CAM.esc(p.name)}${i ? ` view ${i + 1}` : ''}" loading="lazy" draggable="false">`);
     }
-    if (p.type === 'bed') {
+    if (p.type !== 'mattress') {
       const fin = (p.options.find((o) => o.type === 'swatch') || {}).choices || [];
       const views = fin.slice(0, max).map((c) => CAM.productArt(p, { finish: c.swatch }));
       return views.length ? views : [CAM.productArt(p)];
@@ -191,7 +220,7 @@
   header();
   footer();
   updateCount();
-  CAM.ready.then(() => { applySettings(); whatsapp(); });
+  CAM.ready.then(() => { CAM.renderMenu(CAM.setting('menu', null)); applySettings(); whatsapp(); });
   document.addEventListener('cart:change', updateCount);
   window.addEventListener('storage', updateCount);
 })(window.CAM);

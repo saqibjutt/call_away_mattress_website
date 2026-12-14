@@ -71,7 +71,7 @@ create table if not exists public.provinces (
 create table if not exists public.categories (
   id            text primary key check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   name          text not null unique,
-  product_type  text not null check (product_type in ('mattress', 'bed')),
+  product_type  text not null check (product_type in ('mattress', 'bed', 'bedding')),
   description   text,
   sort_order    int not null default 0,
   active        boolean not null default true,
@@ -80,7 +80,7 @@ create table if not exists public.categories (
 
 create table if not exists public.products (
   id               text primary key check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  type             text not null check (type in ('mattress', 'bed')),
+  type             text not null check (type in ('mattress', 'bed', 'bedding')),
   name             text not null,
   tagline          text,
   description      text,

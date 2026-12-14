@@ -38,7 +38,7 @@
         <section class="pos-catalog">
           <div class="pos-search">
             <input type="search" id="pos-q" placeholder="Search name, SKU or scan a barcode" autocomplete="off">
-            <div class="pos-chips"><button data-t="" class="on">All</button><button data-t="mattress">Mattresses</button><button data-t="bed">Beds</button></div>
+            <div class="pos-chips"><button data-t="" class="on">All</button><button data-t="mattress">Mattresses</button><button data-t="bed">Beds</button><button data-t="bedding">Bedding</button></div>
           </div>
           <div class="pos-grid" id="pos-grid"></div>
         </section>

@@ -101,8 +101,42 @@
 </svg>`;
   }
 
+  /** Bedding and accessories: folded sheet set, pillow or protector, coloured from the product (or chosen swatch). */
+  function beddingSVG(p, finish) {
+    const id = 'b' + ++uid;
+    const base = finish || (p.colors && p.colors.base) || '#eef1f6';
+    const accent = (p.colors && p.colors.accent) || '#3b5b8c';
+    const hay = [p.style, p.category, p.name, ...(p.materials || [])].join(' ').toLowerCase();
+    const shadow = '<ellipse cx="200" cy="222" rx="150" ry="11" fill="#000" opacity=".08"/>';
+    let body;
+    if (/pillow/.test(hay)) {
+      const pillow = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">
+        <path d="M-95 -38 Q-100 -52 -84 -50 Q0 -62 84 -50 Q100 -52 95 -38 Q104 0 95 38 Q100 52 84 50 Q0 62 -84 50 Q-100 52 -95 38 Q-104 0 -95 -38Z" fill="url(#${id}g)" stroke="${shade(base, -0.15)}"/>
+        <path d="M-80 -30 Q0 -40 80 -30" stroke="#fff" stroke-width="3" opacity=".6" fill="none"/>
+        <path d="M-92 0 H92" stroke="${shade(base, -0.08)}" stroke-dasharray="4 4"/></g>`;
+      body = shadow + pillow(165, 165, 0.95) + pillow(235, 125, 0.95);
+    } else if (/protector|topper|pad/.test(hay)) {
+      body = `${shadow}<path d="M50 150 L110 104 L350 104 L340 150 Z" fill="url(#${id}g)" stroke="${shade(base, -0.15)}"/>
+        <path d="M50 150 L110 104 L350 104 L340 150 Z" fill="url(#${id}q)"/>
+        <rect x="50" y="150" width="290" height="26" rx="8" fill="url(#${id}g)" stroke="${shade(base, -0.15)}"/>
+        <rect x="50" y="170" width="290" height="10" rx="5" fill="${accent}"/>
+        <path d="M340 150 L350 104 L350 132 L340 180 Z" fill="${shade(base, -0.1)}"/>`;
+    } else {
+      // Folded sheet set: three stacked folds tied with a band.
+      const fold = (y, w, c) => `<rect x="${200 - w / 2}" y="${y}" width="${w}" height="34" rx="10" fill="${c}" stroke="${shade(c, -0.15)}"/><path d="M${210 - w / 2} ${y + 9} H${190 + w / 2}" stroke="#fff" opacity=".55" stroke-width="2"/>`;
+      body = `${shadow}${fold(176, 250, shade(base, -0.06))}${fold(142, 240, base)}${fold(108, 230, shade(base, 0.03))}
+        <rect x="180" y="104" width="40" height="110" rx="3" fill="${accent}"/>`;
+    }
+    return `<svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${CAM.esc(p.name)} illustration">
+  <defs>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(base, 0.04)}"/><stop offset="1" stop-color="${shade(base, -0.07)}"/></linearGradient>
+    <pattern id="${id}q" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 9h18M9 0v18" stroke="${shade(base, -0.1)}" stroke-width="1"/></pattern>
+  </defs>${body}</svg>`;
+  }
+
   CAM.productArt = (p, opts = {}) => {
     if (p.images && p.images.length) return `<img src="${CAM.esc(p.images[0])}" alt="${CAM.esc(p.name)}" loading="lazy">`;
+    if (p.type === 'bedding') return beddingSVG(p, opts.finish);
     return p.type === 'bed' ? bedSVG(p, opts.finish) : mattressSVG(p, opts);
   };
   CAM.swatchFor = (p, options = {}) => {

@@ -26,7 +26,7 @@
     view.innerHTML = `
       <div class="a-toolbar">
         <input type="search" placeholder="Search products" id="p-q">
-        <select id="p-type"><option value="">All types</option><option value="mattress">Mattresses</option><option value="bed">Beds</option></select>
+        <select id="p-type"><option value="">All types</option><option value="mattress">Mattresses</option><option value="bed">Beds</option><option value="bedding">Bedding &amp; accessories</option></select>
         <select id="p-status"><option value="">Active and hidden</option><option value="active">Active only</option><option value="hidden">Hidden only</option></select>
         <span class="spacer"></span>
         <a class="btn btn-primary btn-sm" href="#/products/new">+ New product</a>
@@ -86,7 +86,7 @@
             <section class="a-card"><h3>Basics</h3><div class="a-form">
               ${A.field('name', 'Name', p.name, { attrs: 'required', span: 2 })}
               ${A.field('id', 'URL id', p.id, { attrs: `${id ? 'readonly' : 'required pattern="[a-z0-9]+(-[a-z0-9]+)*"'}`, hint: id ? 'Used in links. Fixed once created.' : 'Lowercase letters, numbers and dashes. Filled from the name.' })}
-              ${A.field('type', 'Type', p.type, { options: [['mattress', 'Mattress'], ['bed', 'Bed / frame']] })}
+              ${A.field('type', 'Type', p.type, { options: [['mattress', 'Mattress'], ['bed', 'Bed / frame'], ['bedding', 'Bedding / accessory']] })}
               ${A.field('category_id', 'Category', p.category_id, { options: [['', '—'], ...ref.categories.map((c) => [c.id, `${c.name} (${c.product_type})`])] })}
               ${A.field('badge', 'Badge', p.badge, { hint: 'Short label on the card, e.g. "Best seller". Leave empty for none.' })}
               ${A.field('tagline', 'Tagline', p.tagline, { span: 2 })}
@@ -125,8 +125,8 @@
                 ${A.field('firmness_label', 'Firmness label', p.firmness_label)}
                 ${A.field('height', 'Height (inches)', p.height, { type: 'number', attrs: 'step="0.5" min="0"' })}
               </div>
-              <div data-for="bed" class="span-2 a-form inner">
-                ${A.field('style', 'Bed style', p.style, { hint: 'Used by the shop filter, e.g. Platform, Storage, Upholstered, Metal, Adjustable, Bunk.' })}
+              <div data-for="bed bedding" class="span-2 a-form inner">
+                ${A.field('style', 'Style or kind', p.style, { hint: 'Used by the shop filter. Beds: Platform, Storage, Upholstered, Metal, Adjustable, Bunk. Bedding: Sheet set, Pillow, Protector, Duvet…' })}
               </div>
               ${A.field('materials', 'Materials (comma separated)', (p.materials || []).join(', '), { span: 2, hint: 'Also drives the illustration: memory, gel, latex, coil, hybrid, pillow top, wood, metal…' })}
               ${A.field('features', 'Features (one per line)', (p.features || []).join('\n'), { type: 'textarea', span: 2 })}
@@ -167,7 +167,7 @@
     /* type-specific fields */
     const syncType = () => {
       const t = form.type.value;
-      view.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== t; });
+      view.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(t); });
       const cat = form.category_id; const cur = cat.value;
       cat.innerHTML = `<option value="">—</option>` + ref.categories.filter((c) => c.product_type === t).map((c) => `<option value="${A.esc(c.id)}" ${c.id === cur ? 'selected' : ''}>${A.esc(c.name)}</option>`).join('');
     };

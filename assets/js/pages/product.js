@@ -9,7 +9,7 @@
   const meta = await CAM.api.getCatalogMeta();
   document.body.dataset.page = p.type;
   document.title = `${p.name} | Call Away Mattress & Furniture`;
-  const typeLabel = p.type === 'bed' ? 'Beds & frames' : 'Mattresses';
+  const typeLabel = { bed: 'Beds & frames', bedding: 'Bedding & accessories' }[p.type] || 'Mattresses';
   document.getElementById('crumbs').innerHTML = `<a href="index.html">Home</a> / <a href="shop.html?type=${p.type}">${typeLabel}</a> / <span>${CAM.esc(p.name)}</span>`;
 
   // Initial selection: Queen if offered, else first size; first choice of each option.

@@ -96,7 +96,7 @@
   document.getElementById('cat-tiles').innerHTML = cats.map((c) => `<a class="cat-tile" href="shop.html?category=${encodeURIComponent(c.name)}" style="--tint:${c.top.colors.trim}">
       <span class="ct-art">${CAM.productArt(c.top, { cutaway: true })}</span>
       <b>${CAM.esc(c.name)}</b>
-      <span class="small muted">${c.list.length} ${c.list[0].type === 'bed' ? 'bed' : 'mattress'}${c.list.length === 1 ? '' : (c.list[0].type === 'bed' ? 's' : 'es')} · from ${CAM.money0(c.from)}</span>
+      <span class="small muted">${c.list.length} ${({ bed: ['bed', 'beds'], mattress: ['mattress', 'mattresses'] }[c.list[0].type] || ['item', 'items'])[c.list.length === 1 ? 0 : 1]} · from ${CAM.money0(c.from)}</span>
       ${c.save ? `<span class="ct-save">Save up to ${CAM.money0(c.save)}</span>` : ''}
     </a>`).join('');
   CAM.rail(document.getElementById('rail-cats'));
@@ -122,6 +122,13 @@
   CAM.rail(document.getElementById('rail-mattress'));
   document.getElementById('bed-wrap').innerHTML = CAM.railHTML({ id: 'rail-bed', eyebrow: 'Beds & frames', title: 'Frames for every room', link: 'shop.html?type=bed', linkLabel: 'All beds', cards: beds.slice().sort(byRating).map(CAM.productCard).join('') });
   CAM.rail(document.getElementById('rail-bed'));
+  const bedding = products.filter((p) => p.type === 'bedding');
+  if (bedding.length) {
+    const box = document.getElementById('bedding-wrap');
+    box.closest('section').hidden = false;
+    box.innerHTML = CAM.railHTML({ id: 'rail-bedding', eyebrow: 'Bedding & accessories', title: 'Finish your bed', link: 'shop.html?type=bedding', linkLabel: 'All bedding', cards: bedding.slice().sort(byRating).map(CAM.productCard).join('') });
+    CAM.rail(document.getElementById('rail-bedding'));
+  }
 
   /* ---------- Reviews ---------- */
   const grid = document.getElementById('reviews-grid');

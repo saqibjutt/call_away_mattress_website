@@ -10,9 +10,9 @@
   function listEditor(el, items, fields, { addLabel = '+ Add', blankItem = {} } = {}) {
     const draw = () => {
       el.innerHTML = `${items.map((it, i) => `<div class="a-rep" data-i="${i}">
-        <div class="a-rep-fields">${fields.map(([k, label, type]) => type === 'textarea'
+        <div class="a-rep-fields">${fields.map(([k, label, type, attrs]) => type === 'textarea'
           ? `<label class="a-field span-2"><span>${A.esc(label)}</span><textarea data-k="${k}" rows="2">${A.esc(it[k] ?? '')}</textarea></label>`
-          : `<label class="a-field"><span>${A.esc(label)}</span><input data-k="${k}" type="${type || 'text'}" value="${A.esc(it[k] ?? '')}"></label>`).join('')}</div>
+          : `<label class="a-field"><span>${A.esc(label)}</span><input data-k="${k}" type="${type || 'text'}" value="${A.esc(it[k] ?? '')}" ${attrs || ''}></label>`).join('')}</div>
         <div class="a-rep-tools"><button type="button" class="icon-x" data-up title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="icon-x" data-rm title="Remove">×</button></div></div>`).join('')}
         <button type="button" class="link-btn small" data-add>${addLabel}</button>`;
       el.querySelectorAll('.a-rep').forEach((r) => {
@@ -40,7 +40,7 @@
       c = c || { id: '', name: '', product_type: 'mattress', description: '', sort_order: (cats.length + 1) * 10, active: true };
       const m = A.modal(isNew ? 'New category' : `Edit ${c.name}`, `<form class="a-form" id="cf">
         ${A.field('name', 'Name', c.name, { attrs: 'required' })}
-        ${A.field('product_type', 'For', c.product_type, { options: [['mattress', 'Mattresses'], ['bed', 'Beds and frames']] })}
+        ${A.field('product_type', 'For', c.product_type, { options: [['mattress', 'Mattresses'], ['bed', 'Beds and frames'], ['bedding', 'Bedding and accessories']], hint: 'Bedding and accessories covers bedsheets, pillows, protectors and similar items.' })}
         ${A.field('description', 'Description', c.description, { type: 'textarea', span: 2 })}
         ${A.field('sort_order', 'Sort order', c.sort_order, { type: 'number' })}
         ${A.field('active', 'Active', c.active, { type: 'checkbox' })}
@@ -183,6 +183,16 @@
     home.reviews = home.reviews || []; home.faq = home.faq || [];
     const ann = { enabled: true, showPhone: true, text: '', ...(ref.settings.announcement || {}) };
     const products = await A.q(A.sb.from('products').select('id,name').eq('active', true).order('name'));
+    const DEFAULT_MENU = [
+      { label: 'Mattresses', link: 'shop.html?type=mattress' }, { label: 'Beds & Frames', link: 'shop.html?type=bed' },
+      { label: 'Shop all', link: 'shop.html' }, { label: 'Size guide', link: 'sizes.html' }, { label: 'Visit us', link: 'index.html#visit' },
+    ];
+    const menu = JSON.parse(JSON.stringify(Array.isArray(ref.settings.menu) && ref.settings.menu.length ? ref.settings.menu : DEFAULT_MENU));
+    const menuLinks = [
+      ['shop.html', 'Shop all products'], ['shop.html?type=mattress', 'All mattresses'], ['shop.html?type=bed', 'All beds and frames'], ['shop.html?type=bedding', 'All bedding and accessories'],
+      ...ref.categories.filter((c) => c.active).map((c) => [`shop.html?category=${encodeURIComponent(c.name)}`, `Category: ${c.name}`]),
+      ['shop.html?sort=savings', 'Deals (biggest savings)'], ['sizes.html', 'Size guide'], ['track.html', 'Track your order'], ['index.html#visit', 'Visit us'], ['index.html#faq', 'Questions'],
+    ];
     const h = home.hero;
     view.innerHTML = `<form id="ct" class="a-editor">
       <div class="a-toolbar sticky"><p class="muted small" style="margin:0">Changes show on the website within a minute of saving.</p><span class="spacer"></span><a class="btn btn-ghost btn-sm" href="../index.html" target="_blank" rel="noopener">Open home page ↗</a><button class="btn btn-primary btn-sm">Save content</button></div>
@@ -208,10 +218,17 @@
         <section class="a-card"><h3>Reviews</h3><div id="ed-reviews"></div></section>
         <section class="a-card"><h3>Questions and answers</h3><div id="ed-faq"></div></section>
       </div><div class="a-col side">
-        <section class="a-card"><h3>Best sellers</h3><div class="a-form one">${A.field('featuredTitle', 'Section title', home.featuredTitle)}</div><p class="muted small">Choose which products appear with "Feature in home page best sellers" on each product.</p></section>
+        <section class="a-card"><h3>Website menu</h3><p class="muted small" style="margin-top:0">The links across the top of the website (and in the phone menu). Use ↑ to change the order. Click in a Link box to pick a category, product type or page, or type any web address.</p>
+          <div id="ed-menu"></div>
+          <datalist id="menu-links">${menuLinks.map(([v, l]) => `<option value="${A.esc(v)}">${A.esc(l)}</option>`).join('')}</datalist>
+          <button type="button" class="link-btn small" id="menu-reset">Reset to the standard menu</button></section>
+                <section class="a-card"><h3>Best sellers</h3><div class="a-form one">${A.field('featuredTitle', 'Section title', home.featuredTitle)}</div><p class="muted small">Choose which products appear with "Feature in home page best sellers" on each product.</p></section>
         <section class="a-card"><h3>Visit us</h3><div class="a-form one">${A.field('visit_title', 'Title', home.visit.title)}${A.field('visit_text', 'Text', home.visit.text, { type: 'textarea' })}</div><p class="muted small">Address, phone and hours come from Settings.</p></section>
         <section class="a-card"><h3>Newsletter</h3><div class="a-form one">${A.field('nl_title', 'Title', home.newsletter.title)}${A.field('nl_text', 'Text', home.newsletter.text, { type: 'textarea' })}</div></section>
       </div></div></form>`;
+    const menuEd = view.querySelector('#ed-menu');
+    listEditor(menuEd, menu, [['label', 'Menu text'], ['link', 'Link', 'text', 'list="menu-links" placeholder="shop.html?category=Bedsheets"']], { addLabel: '+ Add menu item' });
+    view.querySelector('#menu-reset').addEventListener('click', () => { menu.splice(0, menu.length, ...JSON.parse(JSON.stringify(DEFAULT_MENU))); listEditor(menuEd, menu, [['label', 'Menu text'], ['link', 'Link', 'text', 'list="menu-links"']], { addLabel: '+ Add menu item' }); });
     listEditor(view.querySelector('#ed-float'), home.floatCards, [['title', 'Title'], ['text', 'Text']], { addLabel: '+ Add badge' });
     listEditor(view.querySelector('#ed-trust'), home.trust, [['title', 'Title'], ['text', 'Text']], { addLabel: '+ Add item' });
     listEditor(view.querySelector('#ed-reviews'), home.reviews, [['name', 'Name'], ['location', 'Location'], ['rating', 'Stars (1 to 5)', 'number'], ['quote', 'Review', 'textarea']], { addLabel: '+ Add review', blankItem: { rating: 5 } });
@@ -231,7 +248,7 @@
         faq: home.faq.filter((x) => x.q && x.a),
       };
       const btn = e.target.querySelector('.btn-primary'); A.busy(btn, true);
-      await A.run(async () => { await saveSetting('home', next); await saveSetting('announcement', { text: f.ann_text || '', enabled: f.ann_enabled, showPhone: f.ann_phone }); }, 'Content saved');
+      await A.run(async () => { await saveSetting('home', next); await saveSetting('announcement', { text: f.ann_text || '', enabled: f.ann_enabled, showPhone: f.ann_phone }); await saveSetting('menu', menu.filter((m) => m.label && m.link).map((m) => ({ label: m.label.trim(), link: m.link.trim() }))); }, 'Content saved');
       A.busy(btn, false);
     });
   });

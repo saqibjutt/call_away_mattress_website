@@ -69,7 +69,7 @@
     async function showStock() {
       body.innerHTML = `<div class="a-toolbar">
           <input type="search" placeholder="Search product, size, SKU or barcode" id="i-q" value="${A.esc(state.q)}">
-          <select id="i-type"><option value="">All types</option><option value="mattress">Mattresses</option><option value="bed">Beds</option></select>
+          <select id="i-type"><option value="">All types</option><option value="mattress">Mattresses</option><option value="bed">Beds</option><option value="bedding">Bedding</option></select>
           <label class="a-check"><input type="checkbox" id="i-low" ${state.low ? 'checked' : ''}> Low stock only</label>
           <span class="spacer"></span><span class="muted small" id="inv-sum"></span>
         </div>
