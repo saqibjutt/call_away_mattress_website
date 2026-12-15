@@ -16,7 +16,6 @@
   const sel = { size: p.sizes.includes('queen') ? 'queen' : p.sizes[0], options: {}, qty: 1 };
   p.options.forEach((o) => (sel.options[o.id] = o.choices[0].id));
   if (CAM.qs('size') && p.sizes.includes(CAM.qs('size'))) sel.size = CAM.qs('size');
-  let view = 'main';
 
   // Delivery tab lines come from Admin > Website content > Product page delivery tab.
   // Words in {braces} are filled in from Settings: {standard}, {removal}, {city}, {warranty}.
@@ -61,12 +60,17 @@
     return `<div class="layers">${rows.map(([l, c]) => `<div style="background:${c};border:1px solid rgba(0,0,0,.06)">${l}</div>`).join('')}</div>`;
   }
 
-  function art() {
+  /** Every picture for the gallery: all uploaded photos, or the drawn views. */
+  let slide = 0; let slideKey = '';
+  function slides() {
+    if (p.images && p.images.length) return p.images.map((src, i) => ({ html: `<img src="${CAM.esc(src)}" alt="${CAM.esc(p.name)}${i ? ` photo ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`, label: `Photo ${i + 1}` }));
     const finish = CAM.swatchFor(p, sel.options);
-    return view === 'layers' && p.type === 'mattress' ? CAM.productArt(p, { cutaway: true }) : CAM.productArt(p, { finish, cutaway: view !== 'plain' });
+    if (p.type === 'mattress') return [{ html: CAM.productArt(p, { cutaway: true }), label: 'Inside view' }, { html: CAM.productArt(p, { cutaway: false }), label: 'Plain view' }];
+    const fin = p.options.find((o) => o.type === 'swatch');
+    const others = fin ? fin.choices.filter((c) => c.swatch !== finish) : [];
+    return [{ html: CAM.productArt(p, { finish }), label: 'Selected finish' }, ...others.map((c) => ({ html: CAM.productArt(p, { finish: c.swatch }), label: c.label }))];
   }
 
-  let lastArt = '';
   function render() {
     const size = CAM.sizeById(sel.size);
     const unit = CAM.priceFor(p, sel.size, sel.options);
@@ -75,13 +79,22 @@
     const onSale = !!(p.sale && (p.saleSizes || []).includes(sel.size));
     const soldOut = p.soldOut || [];
     const canBuy = p.inStock && !soldOut.includes(sel.size);
+    const pics = slides();
+    const key = pics.map((s) => s.label).join('|') + CAM.swatchFor(p, sel.options);
+    if (key !== slideKey) { if (slideKey && !(p.images && p.images.length)) slide = 0; slideKey = key; }
+    slide = Math.min(slide, pics.length - 1);
     root.innerHTML = `
     <div class="pdp">
       <div class="gallery">
-        <div class="gallery-main" style="--tint:${p.colors.trim}">${p.badge ? `<span class="badge${p.sale && p.sale.badge ? ' badge-sale' : ''}">${CAM.esc(p.badge)}</span>` : ''}${art()}</div>
+        <div class="gallery-main${p.images && p.images.length ? ' has-photos' : ''}" style="--tint:${p.colors.trim}">${p.badge ? `<span class="badge${p.sale && p.sale.badge ? ' badge-sale' : ''}">${CAM.esc(p.badge)}</span>` : ''}
+          <div class="g-track" tabindex="0" aria-label="Product pictures, ${pics.length} in total">${pics.map((s, i) => `<div class="g-slide" role="group" aria-label="${i + 1} of ${pics.length}">${s.html}</div>`).join('')}</div>
+          ${pics.length > 1 ? `<button type="button" class="g-nav g-prev" aria-label="Previous picture"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button type="button" class="g-nav g-next" aria-label="Next picture"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="g-count"><b>${slide + 1}</b> / ${pics.length}</span>` : ''}
+        </div>
         <div class="gallery-thumbs">
-          ${['main', 'plain'].map((v) => `<button data-view="${v}" aria-pressed="${view === v}" aria-label="${v} view">${v === 'main' ? CAM.productArt(p, { finish: CAM.swatchFor(p, sel.options), cutaway: true }) : CAM.productArt(p, { finish: CAM.swatchFor(p, sel.options), cutaway: false })}</button>`).join('')}
-          ${p.images && p.images.length ? '' : '<div class="gallery-thumbs-info" style="grid-column:span 2;align-self:center;font-size:.8rem;color:var(--muted)">Illustrations shown. Product photos coming soon.</div>'}
+          ${pics.length > 1 ? pics.map((s, i) => `<button type="button" data-slide="${i}" aria-pressed="${i === slide}" aria-label="Show ${CAM.esc(s.label)}">${s.html.replace(' loading="lazy"', '')}</button>`).join('') : ''}
+          ${p.images && p.images.length ? '' : '<div class="gallery-thumbs-info">Illustrations shown. Product photos coming soon.</div>'}
         </div>
       </div>
       <div class="pdp-info">
@@ -131,17 +144,39 @@
       ${p.type === 'mattress' ? `<div data-panel="layers" hidden>${layersHTML()}</div>` : ''}
       <div data-panel="delivery" hidden><ul class="features">${deliveryLines().map((l) => `<li>${CAM.esc(l)}</li>`).join('')}</ul></div>
     </div>`;
-    const artKey = view + '|' + CAM.swatchFor(p, sel.options);
-    const g = root.querySelector('.gallery-main svg');
-    if (g && artKey === lastArt) g.style.animation = 'none';
-    lastArt = artKey;
+    const track = root.querySelector('.g-track');
+    track.scrollLeft = slide * track.clientWidth; // keep the picture the visitor was on
     bind();
+  }
+
+  function bindGallery() {
+    const track = root.querySelector('.g-track');
+    const n = track.children.length;
+    const smooth = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const go = (i) => { slide = (i + n) % n; track.scrollTo({ left: slide * track.clientWidth, behavior: smooth }); };
+    const sync = () => {
+      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      if (i === slide && root.querySelector('.g-count b')?.textContent === String(i + 1)) return;
+      slide = i;
+      root.querySelectorAll('[data-slide]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.slide === i));
+      const c = root.querySelector('.g-count b'); if (c) c.textContent = i + 1;
+      const t = root.querySelector(`[data-slide="${i}"]`);
+      if (t) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: smooth });
+    };
+    let raf = 0;
+    track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); }, { passive: true });
+    root.querySelectorAll('[data-slide]').forEach((b) => b.addEventListener('click', () => go(+b.dataset.slide)));
+    const prev = root.querySelector('.g-prev'); const next = root.querySelector('.g-next');
+    if (prev) prev.addEventListener('click', () => go(slide - 1));
+    if (next) next.addEventListener('click', () => go(slide + 1));
+    track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(slide + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(slide - 1); } });
+    window.addEventListener('resize', () => { track.scrollLeft = slide * track.clientWidth; }, { once: true });
   }
 
   function bind() {
     root.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => { sel.size = b.dataset.size; render(); }));
     root.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => { sel.options[b.dataset.opt] = b.dataset.v; render(); }));
-    root.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.view; render(); }));
+    bindGallery();
     root.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { sel.qty = Math.max(1, Math.min(10, sel.qty + +b.dataset.q)); render(); }));
     root.querySelector('#qty').addEventListener('change', (e) => { sel.qty = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1)); render(); });
     root.querySelectorAll('[role="tab"]').forEach((t) => t.addEventListener('click', () => {
@@ -149,7 +184,7 @@
       root.querySelectorAll('[data-panel]').forEach((pn) => (pn.hidden = pn.dataset.panel !== t.dataset.tab));
     }));
     root.querySelector('#add').addEventListener('click', () => {
-      if (CAM.flyToCart) CAM.flyToCart(root.querySelector('.gallery-main svg, .gallery-main img'));
+      if (CAM.flyToCart) { const cur = root.querySelectorAll('.g-slide')[slide]; CAM.flyToCart(cur && cur.querySelector('svg, img')); }
       CAM.cart.add(p.id, sel.size, { ...sel.options }, sel.qty);
       CAM.toast(`<b>${CAM.esc(p.name)}</b> (${CAM.sizeById(sel.size).label}) added to cart`, 'cart.html', 'View cart');
     });
