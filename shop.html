@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/img/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261215a">
+<title>Shop Mattresses and Beds | Call Away Mattress &amp; Furniture</title>
+<meta name="description" content="Browse mattresses and bed frames in Twin, Twin XL, Double, Queen, King and California King. Filter by firmness, material and style.">
+</head>
+<body data-page="shop">
+<main class="container">
+  <div class="page-head">
+    <div class="crumbs"><a href="index.html">Home</a> / <span id="crumb">Shop all</span></div>
+    <h1 id="shop-title" style="font-size:clamp(1.8rem,3.4vw,2.6rem)">Shop all</h1>
+    <p class="muted" id="shop-sub">Mattresses and beds in every Canadian size.</p>
+  </div>
+  <div class="shop-layout">
+    <aside class="filters" id="filters" aria-label="Filters">
+      <div class="filters-head"><h3>Filters</h3><button class="link-btn small" id="clear-all">Clear all</button></div>
+      <div class="filter-group">
+        <h4>Product type</h4>
+        <div class="seg" id="f-type">
+          <button data-v="" aria-pressed="true">All</button><button data-v="mattress">Mattresses</button><button data-v="bed">Beds</button><button data-v="bedding" hidden>Bedding</button>
+        </div>
+      </div>
+      <div class="filter-group"><h4>Size</h4><div class="size-pills" id="f-size"></div></div>
+      <div class="filter-group" id="g-firmness"><h4>Firmness</h4><div id="f-firmness"></div></div>
+      <div class="filter-group" id="g-style"><h4 id="g-style-title">Style</h4><div id="f-style"></div></div>
+      <div class="filter-group"><h4>Material</h4><div id="f-material"></div></div>
+      <div class="filter-group">
+        <h4>Price (from, CAD)</h4>
+        <div class="range-row"><label class="sr-only" for="f-min">Minimum price</label><input id="f-min" type="number" min="0" step="50" placeholder="Min"><span>to</span><label class="sr-only" for="f-max">Maximum price</label><input id="f-max" type="number" min="0" step="50" placeholder="Max"></div>
+      </div>
+      <div class="filter-group"><label class="check"><input type="checkbox" id="f-stock"> In stock only</label></div>
+      <button class="btn btn-dark btn-block filters-open-btn" id="filters-done">Show results</button>
+    </aside>
+    <div>
+      <div class="quick-filters" id="quick-filters">
+        <div class="qf-row qf-types" id="qf-type" role="group" aria-label="Product type"></div>
+        <div class="qf-row qf-cats" id="qf-cat" role="group" aria-label="Categories"></div>
+        <div class="qf-row qf-sizes" id="qf-size" role="group" aria-label="Sizes"></div>
+      </div>
+      <div class="toolbar">
+        <div style="display:flex;gap:.6rem;align-items:center">
+          <button class="btn btn-ghost filters-open-btn" id="filters-open" style="padding:.55rem 1rem">Filters</button>
+          <span class="muted" id="result-count" aria-live="polite"></span>
+        </div>
+        <label>
+          <span class="sr-only">Sort by</span>
+          <select id="sort">
+            <option value="featured">Sort: Featured</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="savings">Biggest savings</option>
+            <option value="rating">Top rated</option>
+            <option value="firm-asc">Firmness: soft to firm</option>
+            <option value="firm-desc">Firmness: firm to soft</option>
+          </select>
+        </label>
+      </div>
+      <div class="active-filters" id="active"></div>
+      <div class="grid grid-3" id="results"></div>
+    </div>
+  </div>
+</main>
+<script src="assets/js/data/catalog.js?v=20261215a"></script>
+<script src="assets/js/config.js?v=20261215a"></script>
+<script src="assets/js/api.js?v=20261215a"></script>
+<script src="assets/js/cart.js?v=20261215a"></script>
+<script src="assets/js/art.js?v=20261215a"></script>
+<script src="assets/js/layout.js?v=20261215a"></script>
+<script src="assets/js/motion.js?v=20261215a"></script>
+<script src="assets/js/carousel.js?v=20261215a"></script>
+<script src="assets/js/pages/shop.js?v=20261215a"></script>
+</body>
+</html>
