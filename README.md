@@ -12,6 +12,7 @@ Plain HTML, CSS and JavaScript. No build step, no frameworks.
 - **Product page**: all Canadian sizes (Twin, Twin XL, Double/Full, Queen, King, California King), feel, finish swatches, headboard, storage, foundation, add-ons, live CAD pricing, quantity, specs and related products.
 - **Cart**: quantities, remove, promo codes (`SLEEP10`, `WELCOME50`), delivery estimate.
 - **Checkout**: shipping (all 13 provinces and territories, postal code checked against the province), delivery (standard, white glove, pickup, old mattress removal), payment methods set in the admin (card, PayPal, Interac, financing, pay later), review, and order confirmation. Provincial GST/PST/HST/QST is calculated. **No real payment is taken:** test mode simulates card payments (4242 4242 4242 4242 approves, 4000 0000 0000 0002 declines).
+- **View in your room (3D and AR)** on the product page. On iPhone (Safari) and most Android phones (Chrome) customers place the mattress or bed in their room at real size. Mattresses and beds get an automatic true-size model for the size they pick; upload your own 3D models in Admin > Products > 3D & AR.
 - **Size guide** with inches and centimetres.
 - **Track your order** (`track.html`) and **customer reviews** on every product page.
 
@@ -26,6 +27,7 @@ All products, prices, stock, content, orders and customers live in Supabase.
 - **Store name update:** run [`supabase/update_branding.sql`](supabase/update_branding.sql) once to set the name to Call Away Mattress & Furniture Inc.
 - **Staff accounts:** run [`supabase/update_staff.sql`](supabase/update_staff.sql) once so admins can add and manage staff logins in Staff & access.
 - **Already ran it before the sales update?** Run [`supabase/update_sales.sql`](supabase/update_sales.sql) once (Admin → Sales & offers).
+- **3D & AR models:** run [`supabase/update_ar.sql`](supabase/update_ar.sql) once so you can upload 3D models per product (the automatic preview works without it).
 - **Already ran it before the payments update?** Run [`supabase/update_payments.sql`](supabase/update_payments.sql) once (Settings → Payments, test mode).
 - **Admin and POS:** `/admin/` (for example https://saqibjutt.github.io/call_away_mattress_website/admin/).
 - **Connection:** `assets/js/config.js` (Supabase URL and publishable key).
