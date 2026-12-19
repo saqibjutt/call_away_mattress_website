@@ -15,6 +15,7 @@ is secured, and the path to Laravel + MySQL later.
 | 3 | Order tracking, product reviews, delivery scheduling, sales reports | Done (run `supabase/update_phase3.sql` if you ran setup before) |
 | 3a | Payment settings: test / production mode, checkout methods, provider keys, simulated test payments | Done |
 | 3c | Sales and offers: percent or dollars off chosen products, categories or everything, by size, with start/end dates and a badge | Done |
+| 3d | View in your room: 3D viewer and AR on the product page (iPhone Quick Look, Android WebXR / Scene Viewer), automatic true-size models for mattresses and beds, 3D model upload per product | Done (run `supabase/update_ar.sql` for uploads) |
 | 3b | Real online payments and order emails | Needs your Stripe/Moneris and email accounts (section 8) |
 | 4 | Move to Laravel + MySQL on our own hosting | Later (section 8) |
 
@@ -200,3 +201,20 @@ The site was built so this is a backend swap, not a rewrite.
 4. Export data from Supabase (Table editor → CSV, or `pg_dump --data-only`), import with a Laravel command; verify counts and totals.
 5. Point the admin (or Filament) at Laravel; train staff on staging.
 6. Cut over: freeze admin for a short window, final data sync, switch DNS, keep Supabase read-only for 30 days as a fallback.
+
+## 10. View in your room (3D and AR)
+
+* Product page button **View in your room** (phones) / **View in 3D** (computers) opens Google's
+  `<model-viewer>` (vendored in `assets/vendor/`, loaded only when the button is pressed).
+* **iPhone / iPad:** Safari opens AR Quick Look. **Android:** Chrome uses WebXR (needs Google Play
+  Services for AR, installed on most phones from the last few years); uploaded models can also use the
+  Scene Viewer app. Other browsers and computers get a 3D model to turn and zoom.
+* **No model uploaded:** mattresses and beds (not bunk beds) get a simple true-size model built in the
+  browser (`assets/js/ar.js`) from the size the customer picks, so they can see the floor space a Queen or
+  King takes. Beds show a generic frame with a mattress for scale, and the page says the real frame differs.
+* **Real 3D models:** Admin > Products > 3D & AR. Upload a `.glb` (works everywhere; iPhones convert it
+  on the fly) and optionally a `.usdz` for the best iPhone result. Build models at real size in metres,
+  standing on the floor, ideally under 10 MB. Files go to the `product-images` bucket under `<product>/3d/`.
+  Stored in `products.ar_model` as `{glb, usdz, sizeId, off}`; `off: true` hides the button.
+* AR is locked to real size (`ar-scale="fixed"`), so customers can't shrink a King to make it fit.
+

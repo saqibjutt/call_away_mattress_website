@@ -70,6 +70,9 @@
     }
     const options = JSON.parse(JSON.stringify(p.options || []));
     const images = [...(p.images || [])];
+    // 3D & AR ("View in your room"). The column comes from supabase/update_ar.sql.
+    const arReady = id ? 'ar_model' in p : !(await A.sb.from('products').select('ar_model').limit(1)).error;
+    const ar = { off: false, glb: '', usdz: '', sizeId: '', ...(p.ar_model || {}) };
     const vBySize = Object.fromEntries(variants.map((v) => [v.size_id, v]));
 
     view.innerHTML = `
@@ -157,6 +160,7 @@
               <div id="imgs" class="a-imgs"></div>
               <div class="a-inline"><input id="img-url" placeholder="…or paste an image URL"><button type="button" class="btn btn-ghost btn-sm" id="img-add">Add</button></div>
             </section>
+            <section class="a-card" id="ar-card"><h3>3D &amp; AR</h3><p class="muted small">Checking…</p></section>
           </div>
         </div>
       </form>`;
@@ -181,7 +185,7 @@
     const current = () => ({
       ...p, type: form.type.value, name: form.name.value, materials: form.materials.value.split(',').map((x) => x.trim()).filter(Boolean),
       colors: { base: form.c_base.value, accent: form.c_accent.value, trim: form.c_trim.value }, images, options: collectOptions(),
-      height: +form.height.value || null, firmness: +form.firmness.value || null, style: form.style.value,
+      height: +form.height.value || null, firmness: +form.firmness.value || null, style: form.elements.style.value,
     });
     const drawArt = () => { const c = current(); $('#p-art').style.setProperty('--tint', c.colors.trim); $('#p-art').innerHTML = CAM.productArt(artProduct(c), { cutaway: true }); };
     ['c_base', 'c_accent', 'c_trim', 'materials', 'name'].forEach((n) => form[n].addEventListener('input', A.debounce(drawArt, 120)));
@@ -277,6 +281,47 @@
     drawImages();
     drawArt();
 
+    /* 3D & AR */
+    const MODEL_TYPES = { glb: 'model/gltf-binary', usdz: 'model/vnd.usdz+zip' };
+    function drawAR() {
+      const box = $('#ar-card');
+      if (!arReady) {
+        box.innerHTML = '<h3>3D &amp; AR</h3><p class="muted small">Mattresses and beds already show a true-size "View in your room" preview on the website. To upload your own 3D models or switch the preview off, run <b>supabase/update_ar.sql</b> once in the Supabase SQL editor, then reload this page.</p>';
+        return;
+      }
+      const t = form.type.value;
+      const auto = t === 'mattress' || (t === 'bed' && String(form.elements.style.value || '').toLowerCase() !== 'bunk');
+      const link = (k) => (ar[k] ? `<a href="${A.esc(ar[k])}" target="_blank" rel="noopener">${A.esc(decodeURIComponent(ar[k].split('/').pop()))}</a> <button type="button" class="icon-x" data-ar-rm="${k}" title="Remove">×</button>` : '<span class="muted">None</span>');
+      const sizeOpts = [['', 'Not set']].concat(ref.sizes.map((z) => [z.id, z.label]));
+      box.innerHTML = `<h3>3D &amp; AR</h3>
+        <label class="a-check"><input type="checkbox" id="ar-on" ${ar.off ? '' : 'checked'}> Show "View in your room" on the product page</label>
+        <p class="muted small">${ar.glb ? 'Your uploaded 3D model is used.' : auto ? 'No model uploaded, so the website builds a simple true-size model from the size the customer picks.' : 'Upload a 3D model to show this product in 3D and AR.'}</p>
+        <div class="a-field"><label>3D model (.glb) for Android, desktop and iPhone</label><div class="a-inline" style="margin-top:0">${link('glb')}<label class="btn btn-ghost btn-sm">Upload<input type="file" accept=".glb,model/gltf-binary" hidden data-ar-up="glb"></label></div></div>
+        <div class="a-field"><label>iPhone model (.usdz), optional</label><div class="a-inline" style="margin-top:0">${link('usdz')}<label class="btn btn-ghost btn-sm">Upload<input type="file" accept=".usdz,model/vnd.usdz+zip" hidden data-ar-up="usdz"></label></div><small>Without it, iPhones convert the .glb automatically.</small></div>
+        ${A.field('ar_size_hint', 'The model shows which size?', ar.sizeId, { options: sizeOpts, hint: 'Shown to customers next to the 3D view.' })}
+        <p class="muted small">Models must be built at real size in metres, standing on the floor, under 40 MB (aim for under 10 MB so phones load them fast).</p>`;
+      box.querySelector('#ar-on').addEventListener('change', (e) => { ar.off = !e.target.checked; });
+      box.querySelector('[name="ar_size_hint"]').addEventListener('change', (e) => { ar.sizeId = e.target.value; });
+      box.querySelectorAll('[data-ar-rm]').forEach((b) => b.addEventListener('click', () => { ar[b.dataset.arRm] = ''; drawAR(); }));
+      box.querySelectorAll('[data-ar-up]').forEach((inp) => inp.addEventListener('change', async () => {
+        const k = inp.dataset.arUp; const f = inp.files[0]; inp.value = '';
+        if (!f) return;
+        if (!f.name.toLowerCase().endsWith(`.${k}`)) { A.toast(`Choose a .${k} file.`, 'error'); return; }
+        if (f.size > 40 * 1024 * 1024) { A.toast(`${f.name} is over 40 MB.`, 'error'); return; }
+        const pid = form.id.value || A.slug(form.name.value) || 'product';
+        const path = `${pid}/3d/${Date.now()}-${A.slug(f.name.replace(/\.[^.]+$/, ''))}.${k}`;
+        A.toast('Uploading 3D model…');
+        const url = await A.run(async () => {
+          await A.q(A.sb.storage.from(BUCKET).upload(path, f, { cacheControl: '31536000', upsert: false, contentType: MODEL_TYPES[k] }));
+          return A.sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        });
+        if (url) { ar[k] = url; drawAR(); A.toast('3D model uploaded. Save the product to keep it.'); }
+      }));
+    }
+    drawAR();
+    form.type.addEventListener('change', drawAR);
+    form.elements.style.addEventListener('change', drawAR);
+
     /* delete */
     if (id) $('#p-del').addEventListener('click', async () => {
       if (!(await A.confirm('Delete this product?', 'It disappears from the website, admin and POS. Past orders keep their line items. To hide it instead, untick "Show on the website".', { okLabel: 'Delete', danger: true }))) return;
@@ -304,6 +349,10 @@
         colors: { base: f.c_base, accent: f.c_accent, trim: f.c_trim }, options: opts, images,
         active: f.active, featured: f.featured, allow_backorder: f.allow_backorder,
       };
+      if (arReady) {
+        const m = {}; if (ar.off) m.off = true; if (ar.glb) m.glb = ar.glb; if (ar.usdz) m.usdz = ar.usdz; if (ar.sizeId && ar.glb) m.sizeId = ar.sizeId;
+        row.ar_model = Object.keys(m).length ? m : null;
+      }
       const vrows = []; let bad = '';
       view.querySelectorAll('.a-variants tr[data-size]').forEach((tr) => {
         const g = (k) => tr.querySelector(`[data-k="${k}"]`);
