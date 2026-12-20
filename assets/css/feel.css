@@ -77,10 +77,10 @@
 .feel-lie-go { display: inline-flex; align-items: center; gap: .35rem; border: 0; border-radius: 999px; padding: .45rem .85rem; background: var(--coral, #d9694f); color: #fff;
   font: 700 .82rem/1 var(--font-body, sans-serif); cursor: pointer; box-shadow: 0 2px 6px rgba(11, 42, 85, .15); }
 .feel-body .feel-pillow { fill: #fff; stroke: #d8d2c6; stroke-width: 1.5; }
-.feel-body .feel-leg { stroke: #2a3f66; stroke-linecap: round; fill: none; }
+.feel-body .feel-leg { stroke: #2a3f66; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .feel-body .feel-torso { stroke: #3b5b8c; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .feel-body .feel-hip { fill: #2a3f66; }
-.feel-body .feel-arm { stroke: #e9b994; stroke-linecap: round; fill: none; }
+.feel-body .feel-arm { stroke: #e9b994; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .feel-body .feel-head-c { fill: #e9b994; }
 .feel-body .feel-hair { fill: none; stroke: #3a2a20; stroke-width: 7; stroke-linecap: round; }
 .feel-body .feel-spine { fill: none; stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }

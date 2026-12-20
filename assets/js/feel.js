@@ -207,6 +207,7 @@
 
     /* physics state: depth 0..1 of the full sink for this firmness */
     let depth = 0; let vel = 0; let target = 0; let pressing = false; let pressT = 0; let x = W / 2; let y = 0.5; let raf = 0; let last = 0; let peak = 0;
+    let lieCache = { key: '' };
     let lying = false; let drop = 1; // Lie down: 1 = person above the bed, 0 = on it
 
     const curF = () => (tryF == null ? f : tryF);
@@ -261,42 +262,59 @@
     function drawLie() {
       const F = curF(); const B = BODY[pose]; const soft = (10 - F) / 9;
       const maxD = (5 + soft * 40) * (pose === 'side' ? 1.15 : 1);
-      // The mattress only dents where the body (or the pillow) rests on it: weight along the body,
-      // straight between the contact points, zero beyond the shoulders and feet.
-      const prof = [[50, 0], [58, 0.12], [130, 0.12], [138, 0], [146, 0],
-        ...['shoulder', 'waist', 'hip', 'knee', 'foot'].map((k) => [B[k][0], B[k][1]]), [B.foot[0] + 14, 0]];
-      const wAt = (px) => {
-        if (px <= prof[0][0] || px >= prof[prof.length - 1][0]) return 0;
-        for (let i = 1; i < prof.length; i++) {
-          if (px <= prof[i][0]) { const [x0, w0] = prof[i - 1]; const [x1, w1] = prof[i]; return w0 + ((w1 - w0) * (px - x0)) / (x1 - x0); }
-        }
-        return 0;
+      // One continuous body impression: weight along the body (deepest at the hips and shoulders),
+      // softened by a blur that is wider on softer mattresses, so the edges roll off like real foam.
+      // It fades out a short way past the shoulders and feet, never across the whole bed.
+      const key = `${pose}|${F}`;
+      if (lieCache.key !== key) {
+        const prof = [[56, 0.1], [132, 0.1], [148, 0.35],
+          ...['shoulder', 'waist', 'hip', 'knee', 'foot'].map((k) => [B[k][0], B[k][1]]), [B.foot[0] + 8, 0.1]];
+        const raw = (px) => {
+          if (px < prof[0][0] || px > prof[prof.length - 1][0]) return 0;
+          for (let i = 1; i < prof.length; i++) {
+            if (px <= prof[i][0]) { const [x0, w0] = prof[i - 1]; const [x1, w1] = prof[i]; return w0 + ((w1 - w0) * (px - x0)) / (x1 - x0); }
+          }
+          return 0;
+        };
+        const sig = 10 + soft * 12; const rad = Math.ceil(sig * 3); const step = 2;
+        const ker = []; for (let k = -rad; k <= rad; k += step) ker.push([k, Math.exp(-(k * k) / (2 * sig * sig))]);
+        const kSum = ker.reduce((t, [, v]) => t + v, 0);
+        const arr = [];
+        for (let px = 0; px <= W; px += step) arr.push(ker.reduce((t, [k, v]) => t + raw(px + k) * v, 0) / kSum);
+        lieCache = { key, arr, step };
+      }
+      const { arr, step: st } = lieCache;
+      const sfn = (px) => {
+        const i = clamp(px / st, 0, arr.length - 1); const i0 = Math.floor(i); const i1 = Math.min(arr.length - 1, i0 + 1);
+        return depth * maxD * (arr[i0] + (arr[i1] - arr[i0]) * (i - i0));
       };
-      const sfn = (px) => depth * maxD * (wAt(px - 4) + wAt(px) + wAt(px + 4)) / 3;
       drawMattress(sfn);
       marker.style.display = 'none';
       const lift = drop * -70;
-      const yOn = (k) => TOP + sfn(B[k][0]) * 0.98 - B[k][2] + lift;
-      const P = Object.fromEntries(Object.keys(B).map((k) => [k, [B[k][0], yOn(k)]]));
-      const pillowY = TOP + sfn(92) * 0.5 - 14;
+      const surf = (px) => TOP + sfn(px) * 0.98 + lift;
+      // The body lies along the dented surface, so it fills its own impression.
+      const along = (x0, x1, half) => {
+        let d = ''; for (let px = x0; px <= x1; px += 6) d += `${d ? ' L' : 'M'}${px} ${(surf(px) - half).toFixed(1)}`;
+        return d;
+      };
+      const P = Object.fromEntries(Object.keys(B).map((k) => [k, [B[k][0], surf(B[k][0]) - B[k][2]]]));
+      const pillowY = TOP + sfn(92) * 0.9 - 14;
       const headY = Math.min(P.head[1], pillowY - 17);
       const [level] = postureFor(F, pose);
       const colours = { good: '#2f7d5b', ok: '#e0a33d', poor: '#c4573e' };
       const pressure = pose === 'side' ? clamp((F - 5) / 5, 0, 1) : clamp((F - 7) / 3, 0, 1) * 0.6;
-      const kneeUp = 0;
-      const line = (a, b, w, cls) => `<path class="${cls}" d="M${a[0]} ${a[1].toFixed(1)} L${b[0]} ${b[1].toFixed(1)}" stroke-width="${w}"/>`;
-      const knee = [P.knee[0], P.knee[1] + kneeUp];
       const settled = drop < 0.05;
+      const torsoHalf = pose === 'side' ? 20 : 16; const legHalf = pose === 'side' ? 12 : 10;
       gBody.innerHTML = `
         <rect class="feel-pillow" x="52" y="${pillowY.toFixed(1)}" width="84" height="18" rx="9"/>
         <g opacity="${(1 - drop * 0.6).toFixed(2)}">
-        ${line(P.hip, knee, pose === 'side' ? 26 : 22, 'feel-leg')}${line(knee, P.foot, pose === 'side' ? 20 : 18, 'feel-leg')}
-        <path class="feel-torso" d="M${P.shoulder[0]} ${P.shoulder[1].toFixed(1)} L${P.waist[0]} ${P.waist[1].toFixed(1)} L${P.hip[0]} ${P.hip[1].toFixed(1)}" stroke-width="${pose === 'side' ? 40 : 32}"/>
-        ${pose === 'side' ? `<circle class="feel-hip" cx="${P.hip[0]}" cy="${P.hip[1].toFixed(1)}" r="23"/>` : ''}
-        ${line([P.shoulder[0] + 6, P.shoulder[1] - (pose === 'side' ? 10 : 4)], [P.waist[0] + 30, P.waist[1] - (pose === 'side' ? 12 : 4)], 12, 'feel-arm')}
+        <path class="feel-leg" d="${along(B.hip[0], B.foot[0], legHalf)}" stroke-width="${legHalf * 2}"/>
+        <path class="feel-torso" d="${along(B.shoulder[0] - 6, B.hip[0], torsoHalf)}" stroke-width="${torsoHalf * 2}"/>
+        ${pose === 'side' ? `<circle class="feel-hip" cx="${B.hip[0]}" cy="${(surf(B.hip[0]) - 23).toFixed(1)}" r="23"/>` : ''}
+        <path class="feel-arm" d="${along(B.shoulder[0] + 6, B.waist[0] + 30, torsoHalf + (pose === 'side' ? 10 : 4))}" stroke-width="12"/>
         <circle class="feel-head-c" cx="${P.head[0]}" cy="${headY.toFixed(1)}" r="19"/>
         <path class="feel-hair" d="M${P.head[0] - 19} ${headY.toFixed(1)} a19 19 0 0 1 30 -15"/>
-        ${settled ? `<path class="feel-spine" stroke="${colours[level]}" d="M${P.shoulder[0] - 8} ${P.shoulder[1].toFixed(1)} Q${P.waist[0]} ${P.waist[1].toFixed(1)} ${P.hip[0] + 4} ${P.hip[1].toFixed(1)}"/>` : ''}
+        ${settled ? `<path class="feel-spine" stroke="${colours[level]}" d="${along(B.shoulder[0] - 8, B.hip[0] + 4, torsoHalf)}"/>` : ''}
         ${settled && level !== 'good' && pressure > 0.05 ? ['shoulder', 'hip'].map((k) => `<ellipse class="feel-pressure" cx="${B[k][0]}" cy="${(TOP + sfn(B[k][0]) + 2).toFixed(1)}" rx="${(18 + pressure * 10).toFixed(1)}" ry="6" opacity="${(0.25 + pressure * 0.55).toFixed(2)}"/>`).join('') : ''}
         </g>`;
     }
