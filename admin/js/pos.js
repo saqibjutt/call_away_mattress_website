@@ -88,7 +88,7 @@
       const n = CAM.opts.count(o, chosen[o.id]); const max = CAM.opts.max(o); const each = +o.price || 0; const id = A.esc(o.id);
       return `<div class="pos-opts">
           <button type="button" data-qo="${id}" data-qn="0" class="${n ? '' : 'on'}">No thanks</button>
-          <button type="button" data-qo="${id}" data-qn="${n || 1}" class="${n ? 'on' : ''}">${A.esc(CAM.opts.addLabel(o))} <small>+${A.money(each)} each</small></button>
+          <button type="button" data-qo="${id}" data-qn="${n || CAM.opts.start(o)}" class="${n ? 'on' : ''}">${A.esc(CAM.opts.addLabel(o))} <small>+${A.money(each)} each</small></button>
         </div>
         ${n ? `<div class="pos-optqty"><div class="qty sm"><button type="button" data-qo="${id}" data-qn="${n - 1}" aria-label="One less">−</button><span>${n}</span><button type="button" data-qo="${id}" data-qn="${Math.min(max, n + 1)}" aria-label="One more" ${n >= max ? 'disabled' : ''}>+</button></div>
           <span class="muted small">${n} ${A.esc(CAM.opts.unit(o, n))} · +${A.money(each * n)}</span></div>` : ''}`;

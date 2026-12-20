@@ -234,9 +234,10 @@
           ${CAM.opts.isQty(o) ? `<div class="a-optqty">
             <div class="a-field"><label>Price each ($)</label><input data-q="price" type="number" min="0" step="0.01" value="${+o.price || 0}"></div>
             <div class="a-field"><label>Most per item</label><input data-q="max" type="number" min="1" max="99" step="1" value="${CAM.opts.max(o)}"></div>
+            <div class="a-field"><label>Starts at</label><input data-q="startQty" type="number" min="1" max="99" step="1" value="${CAM.opts.start(o)}"><small>How many are added when the add button is tapped.</small></div>
             <div class="a-field"><label>One is called</label><input data-q="unit" value="${A.esc(o.unit || '')}" placeholder="pillow"></div>
             <div class="a-field"><label>More than one</label><input data-q="unitPlural" value="${A.esc(o.unitPlural || '')}" placeholder="pillows"></div>
-            <div class="a-field" style="grid-column:1/-1"><label>Add button text</label><input data-q="addLabel" value="${A.esc(o.addLabel || '')}" placeholder="Add pillows"><small>Shoppers see "No thanks" and this button, then − 1 + to choose how many.</small></div>
+            <div class="a-field" style="grid-column:1/-1"><label>Add button text</label><input data-q="addLabel" value="${A.esc(o.addLabel || '')}" placeholder="Add pillows"><small>Shoppers see "No thanks" and this button, then − 2 + to choose how many.</small></div>
           </div>` : `<table class="a-table compact"><thead><tr><th>Choice</th><th>Extra price</th>${o.type === 'swatch' ? '<th>Colour</th>' : ''}<th></th></tr></thead><tbody>
           ${o.choices.map((c, ci) => `<tr data-ci="${ci}"><td><input data-c="label" value="${A.esc(c.label)}"></td>
             <td><input data-c="price" type="number" step="1" value="${+c.price || 0}" size="6"></td>
@@ -275,6 +276,7 @@
           if (q('price')) {
             o.price = Math.max(0, +q('price').value || 0);
             o.max = Math.max(1, Math.min(99, parseInt(q('max').value, 10) || 10));
+            o.startQty = Math.max(1, Math.min(o.max, parseInt(q('startQty').value, 10) || 2));
             o.unit = q('unit').value.trim() || 'item';
             o.unitPlural = q('unitPlural').value.trim(); if (!o.unitPlural) delete o.unitPlural;
             o.addLabel = q('addLabel').value.trim(); if (!o.addLabel) delete o.addLabel;
@@ -497,7 +499,7 @@
       opts.forEach((o) => {
         if (CAM.opts.isQty(o)) { o.choices = []; return; }
         o.choices = o.choices.filter((c) => c.label);
-        ['price', 'max', 'unit', 'unitPlural', 'addLabel'].forEach((k) => delete o[k]);
+        ['price', 'max', 'startQty', 'unit', 'unitPlural', 'addLabel'].forEach((k) => delete o[k]);
       });
       const isM = f.type === 'mattress';
       const row = {

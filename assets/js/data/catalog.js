@@ -368,7 +368,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -491,7 +492,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -636,7 +638,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -759,7 +762,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -883,7 +887,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1006,7 +1011,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1121,7 +1127,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1245,7 +1252,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1367,7 +1375,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1490,7 +1499,8 @@ window.CAM_CATALOG = {
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",

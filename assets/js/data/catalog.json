@@ -364,7 +364,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -487,7 +488,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -632,7 +634,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -755,7 +758,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -879,7 +883,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1002,7 +1007,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1117,7 +1123,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1241,7 +1248,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1363,7 +1371,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",
@@ -1486,7 +1495,8 @@
           "unitPlural": "pillows",
           "addLabel": "Add pillows",
           "max": 10,
-          "choices": []
+          "choices": [],
+          "startQty": 2
         },
         {
           "id": "foundation",

@@ -74,7 +74,7 @@ update public.products p
                   'label', coalesce(nullif(trim(regexp_replace(o ->> 'label', '\s*\(pair\)', '', 'i')), ''), 'Cooling pillows'),
                   'type', 'quantity',
                   'price', round(coalesce((select max((c ->> 'price')::numeric) from jsonb_array_elements(coalesce(o -> 'choices', '[]'::jsonb)) c), 99) / 2, 2),
-                  'unit', 'pillow', 'unitPlural', 'pillows', 'addLabel', 'Add pillows', 'max', 10,
+                  'unit', 'pillow', 'unitPlural', 'pillows', 'addLabel', 'Add pillows', 'max', 10, 'startQty', 2,
                   'choices', '[]'::jsonb)
               else o end
               order by t.ord)

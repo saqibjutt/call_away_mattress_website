@@ -23,6 +23,8 @@
       const n = parseInt(v, 10);
       return Number.isFinite(n) ? Math.max(0, Math.min(maxOf(o), n)) : 0;
     },
+    /** How many are added when the shopper taps the add button (2 for pillows: one pair). */
+    start: (o) => Math.min(maxOf(o), Math.max(1, parseInt(o.startQty, 10) || 2)),
     /** "pillow" / "pillows" */
     unit(o, n) {
       const one = (o.unit || 'item').trim();

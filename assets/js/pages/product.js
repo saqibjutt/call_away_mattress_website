@@ -46,7 +46,7 @@
     return `<div class="opt-block"><div class="opt-title">${CAM.esc(o.label)} <span>${n ? `${n} ${CAM.esc(CAM.opts.unit(o, n))}` : 'None'}</span></div>
       <div class="choice-row">
         <button class="opt-card" data-qopt="${o.id}" data-qset="0" aria-pressed="${!n}"><b>No thanks</b><span>Included</span></button>
-        <button class="opt-card" data-qopt="${o.id}" data-qset="${n || 1}" aria-pressed="${!!n}"><b>${CAM.esc(CAM.opts.addLabel(o))}</b><span>+ ${CAM.money(each)} each</span></button>
+        <button class="opt-card" data-qopt="${o.id}" data-qset="${n || CAM.opts.start(o)}" aria-pressed="${!!n}"><b>${CAM.esc(CAM.opts.addLabel(o))}</b><span>+ ${CAM.money(each)} each</span></button>
       </div>
       ${n ? `<div class="opt-qty">
         <div class="qty"><button data-qopt="${o.id}" data-qset="${n - 1}" aria-label="One less ${CAM.esc(CAM.opts.unit(o, 1))}">−</button><span aria-live="polite">${n}</span><button data-qopt="${o.id}" data-qset="${Math.min(max, n + 1)}" aria-label="One more ${CAM.esc(CAM.opts.unit(o, 1))}" ${n >= max ? 'disabled' : ''}>+</button></div>
