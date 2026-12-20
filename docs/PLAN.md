@@ -204,17 +204,36 @@ The site was built so this is a backend swap, not a rewrite.
 
 ## 10. View in your room (3D and AR)
 
-* Product page button **View in your room** (phones) / **View in 3D** (computers) opens Google's
-  `<model-viewer>` (vendored in `assets/vendor/`, loaded only when the button is pressed).
-* **iPhone / iPad:** Safari opens AR Quick Look. **Android:** Chrome uses WebXR (needs Google Play
-  Services for AR, installed on most phones from the last few years); uploaded models can also use the
-  Scene Viewer app. Other browsers and computers get a 3D model to turn and zoom.
-* **No model uploaded:** mattresses and beds (not bunk beds) get a simple true-size model built in the
-  browser (`assets/js/ar.js`) from the size the customer picks, so they can see the floor space a Queen or
-  King takes. Beds show a generic frame with a mattress for scale, and the page says the real frame differs.
-* **Real 3D models:** Admin > Products > 3D & AR. Upload a `.glb` (works everywhere; iPhones convert it
-  on the fly) and optionally a `.usdz` for the best iPhone result. Build models at real size in metres,
-  standing on the floor, ideally under 10 MB. Files go to the `product-images` bucket under `<product>/3d/`.
-  Stored in `products.ar_model` as `{glb, usdz, sizeId, off}`; `off: true` hides the button.
-* AR is locked to real size (`ar-scale="fixed"`), so customers can't shrink a King to make it fit.
+**Customers.** The product page shows **View in your room** on phones and **View in 3D** on computers.
+It opens Google's `<model-viewer>` (vendored in `assets/vendor/`, loaded only when pressed):
 
+* **iPhone / iPad:** Safari opens AR Quick Look. **Android:** Chrome uses WebXR (needs Google Play
+  Services for AR, on most phones from the last few years); uploaded models can also use Scene Viewer.
+  Other browsers get the 3D model only.
+* The model is locked to real size in AR (`ar-scale="fixed"`), so a King can't be shrunk to fit.
+* Size buttons switch the model between Twin and Cal King and keep the page's size in step.
+* **Measurements** labels show overall width, length and height in inches and cm (can be hidden).
+* **Computers** also show a QR code. Scanning it opens the same product, size and 3D view on the phone
+  (`product.html?id=…&size=…&ar=1`).
+
+**Admin: Products > (product) > View in your room (3D & AR).**
+
+1. **Allow customers to see this product in their room with their phone camera (AR).** On by default for
+   mattresses and beds, off for bedding. Untick to hide the button for one product.
+2. **Model:** *Automatic true-size model* (nothing to buy or make) or *My own 3D model*.
+3. **Automatic, mattress:** height (from Details), top style (tight, pillow top, Euro top) and top layer
+   thickness.
+4. **Automatic, bed:** a *Fill from a typical frame* picker (platform, upholstered, storage, metal,
+   adjustable) and every measurement in inches: frame extra width and length, mattress height from the
+   floor, side rail depth, headboard height and thickness, footboard height, sides to the floor (no legs).
+5. **Material photos (optional):** close-up photos repeated over the model. Mattresses: side fabric and
+   top fabric. Beds: one photo per finish (each swatch in Options) plus a fallback. *One photo covers (cm)*
+   sets the real size of the photo. Photos are shrunk to 1024 px in the customer's browser.
+6. **My own 3D model:** `.glb` (works everywhere; iPhones convert it), optional `.usdz` for the best iPhone
+   result, and which size it shows. Build at real size in metres, standing on the floor, ideally under 10 MB.
+7. **Preview in 3D** shows exactly what customers will see before saving. A status line says *Ready* or
+   what is missing.
+
+Files go to the `product-images` bucket under `<product>/3d/`. Settings are stored in `products.ar_model`
+(jsonb: `on, source, glb, usdz, sizeId, mattress, frame, tex, tileCm`; see the top of `assets/js/ar.js`).
+Products never touched in this section keep `null` and follow the defaults.
