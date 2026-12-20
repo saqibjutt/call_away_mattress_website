@@ -117,7 +117,7 @@
     const radio = (name, v, title, desc, price) => `<label class="radio-card"><input type="radio" name="${name}" value="${v}" ${data[name] === v ? 'checked' : ''}><span class="rc-body"><b>${title}</b><p>${desc}</p></span>${price ? `<span class="rc-price">${price}</span>` : ''}</label>`;
     return `<h2>Delivery</h2>
       ${remote ? `<div class="notice warn">A remote delivery surcharge of ${CAM.money(remote)} applies in ${meta.provinces.find((p) => p.code === data.province).name}.</div>` : ''}
-      ${radio('delivery', 'standard', 'Standard delivery', 'Curbside or to your door in 3 to 7 business days.', std)}
+      ${radio('delivery', 'standard', 'Standard delivery', 'Curbside or to your door in 1 to 2 business days.', std)}
       ${radio('delivery', 'pickup', 'Pick up in store <span class="rc-tag">⚡ Same-day pickup</span>', `<span class="rc-today">Ready today</span> at ${storeAddress()}.`, 'No delivery fee')}
       <label class="check" style="margin:.4rem 0 1rem" ${data.delivery === 'pickup' ? 'hidden' : ''}><input type="checkbox" id="removal" ${data.removal ? 'checked' : ''}> Remove my old mattress (${CAM.money(ship.removal)})</label>
       <div class="field" ${data.delivery === 'pickup' ? 'hidden' : ''}><label for="window">Preferred delivery time</label><select id="window" name="window">
@@ -301,7 +301,7 @@
     document.getElementById('co-title').textContent = 'Order confirmed';
     document.title = 'Order confirmed | Call Away Mattress & Furniture';
     const prov = meta.provinces.find((p) => p.code === o.shipping.province);
-    const eta = new Date(o.createdAt); eta.setDate(eta.getDate() + (o.delivery.method === 'pickup' ? 0 : 5)); // pickup is same day
+    const eta = new Date(o.createdAt); eta.setDate(eta.getDate() + (o.delivery.method === 'pickup' ? 0 : 2)); // pickup same day, delivery 1 to 2 business days
     root.innerHTML = `<div class="card confirm" style="max-width:820px;margin:0 auto">
       <div class="tick">✓</div>
       <h2>Thank you, ${CAM.esc(o.customer.firstName)}!</h2>
