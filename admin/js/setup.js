@@ -231,7 +231,7 @@
         <section class="a-card"><h3>Newsletter</h3><div class="a-form one">${A.field('nl_title', 'Title', home.newsletter.title)}${A.field('nl_text', 'Text', home.newsletter.text, { type: 'textarea' })}</div></section>
       </div></div></form>`;
     const deliveryInfo = (Array.isArray(ref.settings.deliveryInfo) ? ref.settings.deliveryInfo : [
-      'Standard delivery for {standard} per order', 'Old mattress removal for {removal}', 'Pickup from our {city} showroom',
+      'Standard delivery for {standard} per order', 'Old mattress removal for {removal}', 'Same-day pickup from our {city} showroom',
       '{warranty}-year warranty against manufacturing defects', 'Delivered in 3 to 7 business days in most of Canada',
     ]).map((t) => ({ text: typeof t === 'string' ? t : (t && t.text) || '' }));
     listEditor(view.querySelector('#ed-delivery'), deliveryInfo, [['text', 'Line', 'textarea']], { addLabel: '+ Add line' });
