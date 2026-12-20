@@ -406,7 +406,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "euro",
+          "topIn": 3
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-grey.jpg",
+          "top": "assets/img/ar/quilt-wave.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "northern-rest-memory",
@@ -535,7 +548,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "tight",
+          "topIn": 2.5
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-white.jpg",
+          "top": "assets/img/ar/quilt-square.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "maple-latex-natural",
@@ -686,7 +712,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "tight",
+          "topIn": 2
+        },
+        "tex": {
+          "main": "assets/img/ar/organic-cotton.jpg",
+          "top": "assets/img/ar/quilt-square.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "true-north-firm",
@@ -815,7 +854,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "tight",
+          "topIn": 2
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-white.jpg",
+          "top": "assets/img/ar/quilt-diamond.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "aurora-pillow-top",
@@ -945,7 +997,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "pillow",
+          "topIn": 4
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-white.jpg",
+          "top": "assets/img/ar/quilt-pillow.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "frost-cool-gel",
@@ -1074,7 +1139,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "tight",
+          "topIn": 2.5
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-grey.jpg",
+          "top": "assets/img/ar/quilt-wave.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "little-dreamer-kids",
@@ -1195,7 +1273,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "tight",
+          "topIn": 1.5
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-white.jpg",
+          "top": "assets/img/ar/quilt-square.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "harbour-hybrid-plus",
@@ -1325,7 +1416,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "euro",
+          "topIn": 3
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-grey.jpg",
+          "top": "assets/img/ar/quilt-diamond.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "essential-foam",
@@ -1453,7 +1557,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "tight",
+          "topIn": 1.5
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-white.jpg",
+          "top": "assets/img/ar/quilt-square.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "lakeview-euro-top",
@@ -1582,7 +1699,20 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 10,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "mattress": {
+          "topStyle": "euro",
+          "topIn": 3.5
+        },
+        "tex": {
+          "main": "assets/img/ar/knit-white.jpg",
+          "top": "assets/img/ar/quilt-pillow.jpg"
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "oakridge-platform",
@@ -1735,7 +1865,30 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 4,
+          "addL": 3,
+          "deck": 10,
+          "rail": 5,
+          "solid": false,
+          "head": 40,
+          "headT": 2,
+          "foot": 0,
+          "upper": 0
+        },
+        "tex": {
+          "finishes": {
+            "natural-oak": "assets/img/ar/oak.jpg",
+            "walnut": "assets/img/ar/walnut.jpg",
+            "white": "assets/img/ar/white-wood.jpg"
+          }
+        },
+        "tileCm": 60
+      }
     },
     {
       "id": "haven-upholstered",
@@ -1917,7 +2070,31 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 6,
+          "addL": 4,
+          "deck": 12,
+          "rail": 12,
+          "solid": true,
+          "head": 52,
+          "headT": 5,
+          "foot": 0,
+          "upper": 0
+        },
+        "tex": {
+          "finishes": {
+            "oatmeal-linen": "assets/img/ar/oatmeal-linen.jpg",
+            "slate-grey": "assets/img/ar/slate-grey-linen.jpg",
+            "navy-velvet": "assets/img/ar/navy-velvet.jpg",
+            "sage-velvet": "assets/img/ar/sage-velvet.jpg"
+          }
+        },
+        "tileCm": 25
+      }
     },
     {
       "id": "stowaway-storage",
@@ -2071,7 +2248,30 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 4,
+          "addL": 3,
+          "deck": 16,
+          "rail": 16,
+          "solid": true,
+          "head": 46,
+          "headT": 3,
+          "foot": 0,
+          "upper": 0
+        },
+        "tex": {
+          "finishes": {
+            "white": "assets/img/ar/white-wood.jpg",
+            "walnut": "assets/img/ar/walnut.jpg",
+            "charcoal": "assets/img/ar/charcoal-wood.jpg"
+          }
+        },
+        "tileCm": 60
+      }
     },
     {
       "id": "metro-metal",
@@ -2202,7 +2402,30 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 2,
+          "addL": 2,
+          "deck": 14,
+          "rail": 2,
+          "solid": false,
+          "head": 42,
+          "headT": 1,
+          "foot": 22,
+          "upper": 0
+        },
+        "tex": {
+          "finishes": {
+            "matte-black": "assets/img/ar/matte-black-metal.jpg",
+            "brushed-brass": "assets/img/ar/brushed-brass.jpg",
+            "white": "assets/img/ar/white-metal.jpg"
+          }
+        },
+        "tileCm": 40
+      }
     },
     {
       "id": "glide-adjustable",
@@ -2325,7 +2548,29 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 0,
+          "addL": 0,
+          "deck": 15,
+          "rail": 7,
+          "solid": false,
+          "head": 0,
+          "headT": 0,
+          "foot": 0,
+          "upper": 0
+        },
+        "tex": {
+          "finishes": {
+            "charcoal": "assets/img/ar/charcoal-fabric.jpg",
+            "oatmeal-linen": "assets/img/ar/oatmeal-linen.jpg"
+          }
+        },
+        "tileCm": 25
+      }
     },
     {
       "id": "pine-bunk",
@@ -2438,7 +2683,30 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 3,
+          "addL": 3,
+          "deck": 8,
+          "rail": 5,
+          "solid": false,
+          "head": 0,
+          "headT": 0,
+          "foot": 0,
+          "upper": 58
+        },
+        "tex": {
+          "finishes": {
+            "natural-oak": "assets/img/ar/oak.jpg",
+            "walnut": "assets/img/ar/walnut.jpg",
+            "white": "assets/img/ar/white-wood.jpg"
+          }
+        },
+        "tileCm": 60
+      }
     },
     {
       "id": "nordic-low",
@@ -2591,7 +2859,30 @@ window.CAM_CATALOG = {
       ],
       "inStock": true,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 4,
+          "addL": 2,
+          "deck": 7,
+          "rail": 4,
+          "solid": false,
+          "head": 30,
+          "headT": 1.5,
+          "foot": 0,
+          "upper": 0
+        },
+        "tex": {
+          "finishes": {
+            "natural-oak": "assets/img/ar/oak.jpg",
+            "walnut": "assets/img/ar/walnut.jpg",
+            "white": "assets/img/ar/white-wood.jpg"
+          }
+        },
+        "tileCm": 60
+      }
     },
     {
       "id": "regent-wingback",
@@ -2751,7 +3042,31 @@ window.CAM_CATALOG = {
       ],
       "inStock": false,
       "warrantyYears": 5,
-      "images": []
+      "images": [],
+      "arModel": {
+        "on": true,
+        "source": "auto",
+        "frame": {
+          "addW": 8,
+          "addL": 5,
+          "deck": 13,
+          "rail": 13,
+          "solid": true,
+          "head": 58,
+          "headT": 6,
+          "foot": 0,
+          "upper": 0
+        },
+        "tex": {
+          "finishes": {
+            "navy-velvet": "assets/img/ar/navy-velvet.jpg",
+            "sage-velvet": "assets/img/ar/sage-velvet.jpg",
+            "slate-grey": "assets/img/ar/slate-grey-linen.jpg",
+            "oatmeal-linen": "assets/img/ar/oatmeal-linen.jpg"
+          }
+        },
+        "tileCm": 25
+      }
     }
   ]
 };

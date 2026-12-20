@@ -40,7 +40,7 @@ window.CAM = window.CAM || {};
     c.products.forEach((p) => {
       p.compareAt = p.compareAt || {}; p.prices = p.prices || {}; p.options = p.options || [];
       p.images = p.images || []; p.materials = p.materials || []; p.features = p.features || [];
-      p.specs = p.specs || {}; p.soldOut = p.soldOut || [];
+      p.specs = p.specs || {}; p.soldOut = p.soldOut || []; p.arModel = p.arModel || null;
     });
     c.settings = c.settings || {};
     return c;

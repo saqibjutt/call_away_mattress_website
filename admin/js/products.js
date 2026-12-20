@@ -70,6 +70,10 @@
     }
     const options = JSON.parse(JSON.stringify(p.options || []));
     const images = [...(p.images || [])];
+    // 3D & AR ("View in your room"). The column comes from supabase/update_ar.sql.
+    const arReady = id ? 'ar_model' in p : !(await A.sb.from('products').select('ar_model').limit(1)).error;
+    const ar = CAM.arSettings(p); // every AR setting with its default filled in
+    let arTouched = !!p.ar_model; // only save AR settings once someone has looked at or changed them
     const vBySize = Object.fromEntries(variants.map((v) => [v.size_id, v]));
 
     view.innerHTML = `
@@ -138,6 +142,8 @@
               ${A.field('rating', 'Rating (0 to 5)', p.rating, { type: 'number', attrs: 'min="0" max="5" step="0.1"' })}
               ${A.field('review_count', 'Number of reviews', p.review_count, { type: 'number', attrs: 'min="0"' })}
             </div></section>
+
+            <section class="a-card a-ar" id="ar-card"></section>
           </div>
 
           <div class="a-col side">
@@ -183,7 +189,7 @@
     const current = () => ({
       ...p, type: form.type.value, name: form.name.value, materials: form.materials.value.split(',').map((x) => x.trim()).filter(Boolean),
       colors: { base: form.c_base.value, accent: form.c_accent.value, trim: form.c_trim.value }, images, options: collectOptions(),
-      height: +form.height.value || null, firmness: +form.firmness.value || null, style: form.style.value,
+      height: +form.height.value || null, firmness: +form.firmness.value || null, style: form.elements.style.value,
     });
     const drawArt = () => { const c = current(); $('#p-art').style.setProperty('--tint', c.colors.trim); $('#p-art').innerHTML = CAM.productArt(artProduct(c), { cutaway: true }); };
     ['c_base', 'c_accent', 'c_trim', 'materials', 'name'].forEach((n) => form[n].addEventListener('input', A.debounce(drawArt, 120)));
@@ -294,6 +300,159 @@
     drawImages();
     drawArt();
 
+    /* View in your room (3D & AR) */
+    const MODEL_TYPES = { glb: 'model/gltf-binary', usdz: 'model/vnd.usdz+zip' };
+    const IMG_TYPES = 'image/jpeg,image/png,image/webp';
+    const arSize = (sid) => { const z = ref.sizes.find((x) => x.id === sid) || ref.sizes[0]; return { id: z.id, label: z.label, inches: [+z.width_in, +z.length_in], cm: [+z.width_cm, +z.length_cm] }; };
+    const sellSizes = () => [...view.querySelectorAll('.a-variants tr[data-size]')].filter((tr) => tr.querySelector('[data-k="on"]').checked).map((tr) => tr.dataset.size);
+    const finishOption = () => collectOptions().find((o) => o.type === 'swatch');
+    /** The AR settings as they will be saved. */
+    const arValue = () => {
+      const t = form.type.value; const v = { on: ar.on, source: ar.source };
+      if (ar.glb) v.glb = ar.glb; if (ar.usdz) v.usdz = ar.usdz; if (ar.glb && ar.sizeId) v.sizeId = ar.sizeId;
+      if (t === 'mattress') v.mattress = { topStyle: ar.mattress.topStyle, ...(ar.mattress.topIn > 0 ? { topIn: ar.mattress.topIn } : {}) };
+      if (t === 'bed') v.frame = { ...ar.frame };
+      const fin = {}; const keep = new Set(((finishOption() || {}).choices || []).map((c) => c.id));
+      Object.entries(ar.tex.finishes).forEach(([k, u]) => { if (u && keep.has(k)) fin[k] = u; });
+      const tex = {}; if (ar.tex.main) tex.main = ar.tex.main; if (t === 'mattress' && ar.tex.top) tex.top = ar.tex.top; if (t === 'bed' && Object.keys(fin).length) tex.finishes = fin;
+      if (Object.keys(tex).length) { v.tex = tex; v.tileCm = ar.tileCm; }
+      return v;
+    };
+    /** What is still missing before customers can use it. */
+    const arProblems = () => {
+      const t = form.type.value; const out = [];
+      if (ar.source === 'upload' && !ar.glb) out.push('Upload a .glb 3D model, or switch to the automatic model.');
+      if (ar.source === 'auto' && t === 'bedding') out.push('Bedding needs an uploaded 3D model.');
+      if (ar.source === 'auto' && t === 'mattress' && !(+form.height.value > 0)) out.push('Enter the mattress Height in Details.');
+      if (!sellSizes().length) out.push('Tick at least one size above.');
+      return out;
+    };
+    const num = (label, path, val, attrs = 'min="0" step="0.5"', hint = '') => `<div class="a-field"><label>${label}</label><input type="number" ${attrs} data-ar="${path}" value="${val ?? ''}">${hint ? `<small>${hint}</small>` : ''}</div>`;
+    const fileRow = (label, path, url, accept, hint = '') => `<div class="a-field span-2"><label>${label}</label>
+      <div class="a-ar-file">${url ? (/\.(glb|usdz)$/i.test(url) ? '' : `<img src="${A.esc(CAM.arUrl(url))}" alt="">`) + `<a href="${A.esc(CAM.arUrl(url))}" target="_blank" rel="noopener">${A.esc(decodeURIComponent(url.split('/').pop()).replace(/^\d+-/, ''))}</a><button type="button" class="icon-x" data-ar-rm="${path}" title="Remove">×</button>` : '<span class="muted small">None</span>'}
+      <label class="btn btn-ghost btn-sm">${url ? 'Replace' : 'Upload'}<input type="file" accept="${accept}" hidden data-ar-up="${path}"></label></div>${hint ? `<small>${hint}</small>` : ''}</div>`;
+
+    function drawAR() {
+      const box = $('#ar-card');
+      const head = `<div class="a-card-head"><h3>View in your room (3D &amp; AR)</h3>${arReady ? '<button type="button" class="btn btn-ghost btn-sm" id="ar-preview">Preview in 3D</button>' : ''}</div>`;
+      if (!arReady) {
+        box.innerHTML = `${head}<p class="muted small">Mattresses and beds already show a true-size "View in your room" preview on the website. To change its settings, add measurements and material photos, or upload your own 3D models, run <b>supabase/update_ar.sql</b> once in the Supabase SQL editor, then reload this page.</p>`;
+        return;
+      }
+      const t = form.type.value;
+      let body = '';
+      if (ar.on) {
+        body += `<div class="a-ar-src" role="radiogroup" aria-label="3D model">
+          <label class="a-check"><input type="radio" name="ar_src_pick" value="auto" ${ar.source === 'auto' ? 'checked' : ''} ${t === 'bedding' ? 'disabled' : ''}> Automatic true-size model<small>Built from the sizes and measurements below. Nothing to make or buy.</small></label>
+          <label class="a-check"><input type="radio" name="ar_src_pick" value="upload" ${ar.source === 'upload' ? 'checked' : ''}> My own 3D model<small>Most realistic. Ask the supplier for a .glb file, or have one made.</small></label></div>`;
+        if (ar.source === 'auto' && t === 'mattress') {
+          body += `<h4>Mattress shape</h4><div class="a-form three">
+            <div class="a-field"><label>Height</label><input value="${A.esc(form.height.value || '')} in" disabled><small>From Details above.</small></div>
+            <div class="a-field"><label>Top</label><select data-ar="mattress.topStyle">${[['tight', 'Tight top'], ['pillow', 'Pillow top'], ['euro', 'Euro top']].map(([v, l]) => `<option value="${v}" ${ar.mattress.topStyle === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+            ${num('Top layer thickness (in)', 'mattress.topIn', ar.mattress.topIn || '', 'min="0" step="0.5" placeholder="auto"', 'Leave empty for automatic.')}
+          </div>`;
+        }
+        if (ar.source === 'auto' && t === 'bed') {
+          body += `<h4>Frame measurements <span class="muted small">(inches)</span></h4>
+            <div class="a-inline" style="margin-top:0"><select id="ar-preset"><option value="">Fill from a typical frame…</option>${Object.entries(CAM.AR_FRAME_PRESETS).map(([k, v]) => `<option value="${k}">${A.esc(v.label)}</option>`).join('')}</select></div>
+            <div class="a-form three">
+            ${num('Frame wider than the mattress by', 'frame.addW', ar.frame.addW, undefined, 'Total, both sides.')}
+            ${num('Frame longer than the mattress by', 'frame.addL', ar.frame.addL, undefined, 'Not counting the headboard.')}
+            ${num('Mattress sits at (from floor)', 'frame.deck', ar.frame.deck)}
+            ${num('Side rail depth', 'frame.rail', ar.frame.rail, undefined, 'Legs fill the gap to the floor.')}
+            ${num('Headboard height (from floor)', 'frame.head', ar.frame.head, undefined, '0 for none.')}
+            ${num('Headboard thickness', 'frame.headT', ar.frame.headT)}
+            ${num('Footboard height (from floor)', 'frame.foot', ar.frame.foot, undefined, '0 for none.')}
+            ${num('Top bunk height (from floor)', 'frame.upper', ar.frame.upper, undefined, 'Bunk beds only. 0 for a normal bed.')}
+            <label class="a-check"><input type="checkbox" data-ar="frame.solid" ${ar.frame.solid ? 'checked' : ''}> Sides go down to the floor<small>Storage and upholstered beds. No legs.</small></label>
+          </div>`;
+        }
+        if (ar.source === 'auto' && t !== 'bedding') {
+          const fin = t === 'bed' ? finishOption() : null;
+          body += `<h4>Material photos <span class="muted small">(optional)</span></h4>
+            <p class="muted small">A flat, straight-on close-up of the real ${t === 'bed' ? 'wood, metal or fabric' : 'cover fabric'}, in good light, with no shadows or edges in the picture (at least 1000 px wide). It is repeated across the model. Without a photo the model uses the product colours.</p>
+            <div class="a-form">
+            ${t === 'mattress' ? fileRow('Side fabric photo', 'tex.main', ar.tex.main, IMG_TYPES) + fileRow('Top (quilted) fabric photo', 'tex.top', ar.tex.top, IMG_TYPES, 'Leave empty to use the side photo.') : ''}
+            ${t === 'bed' ? (fin && fin.choices.length ? fin.choices.filter((c) => c.label).map((c) => fileRow(`<span class="a-ar-dot" style="background:${A.esc(c.swatch || '#ccc')}"></span>${A.esc(c.label)} finish photo`, `tex.finishes.${c.id}`, ar.tex.finishes[c.id], IMG_TYPES)).join('') + fileRow('Photo for any other finish', 'tex.main', ar.tex.main, IMG_TYPES) : fileRow('Frame and headboard photo', 'tex.main', ar.tex.main, IMG_TYPES)) : ''}
+            ${num('One photo covers (cm)', 'tileCm', ar.tileCm, 'min="5" max="300" step="1"', 'Real width of the area in the photo, e.g. 30 for a 30 cm wide close-up.')}
+            </div>`;
+        }
+        if (ar.source === 'upload') {
+          const sizeOpts = [['', 'Not set']].concat(ref.sizes.map((z) => [z.id, z.label]));
+          body += `<h4>3D model files</h4><div class="a-form">
+            ${fileRow('3D model (.glb) for Android, computers and iPhone', 'glb', ar.glb, '.glb,model/gltf-binary', 'Built at real size in metres, standing on the floor. Under 10 MB loads fastest (40 MB at most).')}
+            ${fileRow('iPhone model (.usdz), optional', 'usdz', ar.usdz, '.usdz,model/vnd.usdz+zip', 'Without it, iPhones convert the .glb automatically.')}
+            <div class="a-field"><label>The model shows which size?</label><select data-ar="sizeId">${sizeOpts.map(([v, l]) => `<option value="${v}" ${ar.sizeId === v ? 'selected' : ''}>${A.esc(l)}</option>`).join('')}</select><small>Shown to customers next to the 3D view.</small></div>
+          </div>`;
+        }
+        const probs = arProblems();
+        body += probs.length ? `<div class="a-ar-status warn"><b>Not shown yet:</b> ${probs.map(A.esc).join(' ')}</div>`
+          : '<div class="a-ar-status ok"><b>Ready.</b> Customers see a "View in your room" button on the product page once you save.</div>';
+      }
+      box.innerHTML = `${head}
+        <label class="a-check a-ar-on"><input type="checkbox" id="ar-on" ${ar.on ? 'checked' : ''}> Allow customers to see this product in their room with their phone camera (AR)<small>Works on iPhone (Safari) and most Android phones (Chrome). Computers show a 3D view and a QR code.</small></label>
+        ${body}`;
+
+      const pv = box.querySelector('#ar-preview'); if (pv) pv.addEventListener('click', previewAR);
+      box.querySelector('#ar-on').addEventListener('change', (e) => { ar.on = e.target.checked; arTouched = true; if (ar.on && form.type.value === 'bedding') ar.source = 'upload'; drawAR(); });
+      box.querySelectorAll('[name="ar_src_pick"]').forEach((r) => r.addEventListener('change', () => { ar.source = r.value; arTouched = true; drawAR(); }));
+      const preset = box.querySelector('#ar-preset');
+      if (preset) preset.addEventListener('change', () => { const v = CAM.AR_FRAME_PRESETS[preset.value]; if (!v) return; ['addW', 'addL', 'deck', 'rail', 'head', 'headT', 'foot', 'upper', 'solid'].forEach((k) => { ar.frame[k] = v[k] || (k === 'solid' ? false : 0); }); arTouched = true; drawAR(); });
+      box.querySelectorAll('[data-ar]').forEach((el) => el.addEventListener('change', () => {
+        const keys = el.dataset.ar.split('.'); const last = keys.pop(); const obj = keys.reduce((o, k) => o[k], ar);
+        obj[last] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? 0 : +el.value) : el.value;
+        arTouched = true;
+        if (el.dataset.ar === 'sizeId') return;
+        drawAR();
+      }));
+      box.querySelectorAll('[data-ar-rm]').forEach((b) => b.addEventListener('click', () => { setPath(b.dataset.arRm, ''); arTouched = true; drawAR(); }));
+      box.querySelectorAll('[data-ar-up]').forEach((inp) => inp.addEventListener('change', () => uploadAR(inp)));
+    }
+    function setPath(path, v) { const keys = path.split('.'); const last = keys.pop(); keys.reduce((o, k) => (o[k] = o[k] || {}), ar)[last] = v; }
+
+    async function uploadAR(inp) {
+      const path = inp.dataset.arUp; const f = inp.files[0]; inp.value = '';
+      if (!f) return;
+      const model = path === 'glb' || path === 'usdz';
+      if (model && !f.name.toLowerCase().endsWith(`.${path}`)) { A.toast(`Choose a .${path} file.`, 'error'); return; }
+      if (!model && !/^image\/(jpeg|png|webp)$/.test(f.type)) { A.toast('Choose a JPG, PNG or WebP photo.', 'error'); return; }
+      if (f.size > (model ? 40 : 8) * 1024 * 1024) { A.toast(`${f.name} is over ${model ? 40 : 8} MB.`, 'error'); return; }
+      const pid = form.id.value || A.slug(form.name.value) || 'product';
+      const ext = model ? path : (f.name.split('.').pop() || 'jpg').toLowerCase();
+      const key = `${pid}/3d/${Date.now()}-${A.slug(f.name.replace(/\.[^.]+$/, '')) || 'file'}.${ext}`;
+      A.toast(model ? 'Uploading 3D model…' : 'Uploading photo…');
+      const url = await A.run(async () => {
+        await A.q(A.sb.storage.from(BUCKET).upload(key, f, { cacheControl: '31536000', upsert: false, contentType: model ? MODEL_TYPES[path] : f.type }));
+        return A.sb.storage.from(BUCKET).getPublicUrl(key).data.publicUrl;
+      });
+      if (url) { setPath(path, url); arTouched = true; drawAR(); A.toast('Uploaded. Save the product to keep it.'); }
+    }
+
+    function previewAR() {
+      const sizes = sellSizes();
+      if (!sizes.length) { A.toast('Tick at least one size first.', 'error'); return; }
+      const fin = finishOption();
+      const c = current();
+      const prod = { ...c, id: form.id.value || 'preview', sizes, arModel: { ...arValue(), on: true } };
+      if (ar.source === 'upload' && !ar.glb) { A.toast('Upload a .glb model first.', 'error'); return; }
+      if (ar.source === 'auto' && prod.type === 'bedding') { A.toast('Bedding needs an uploaded 3D model.', 'error'); return; }
+      CAM.openAR(prod, { sizeId: sizes.includes('queen') ? 'queen' : sizes[0], sizeById: arSize, qrUrl: false,
+        finish: fin && fin.choices[0] ? fin.choices[0].swatch : undefined, finishId: fin && fin.choices[0] ? fin.choices[0].id : undefined });
+    }
+
+    drawAR();
+    form.type.addEventListener('change', () => {
+      const t = form.type.value;
+      // Until someone sets AR up, follow the type: on for mattresses and beds, off for bedding.
+      if (!arTouched) { ar.on = t !== 'bedding'; ar.source = t === 'bedding' ? 'upload' : (ar.glb ? 'upload' : 'auto'); }
+      else if (t === 'bedding' && ar.source === 'auto') ar.source = 'upload';
+      drawAR();
+    });
+    form.elements.style.addEventListener('change', () => { if (!p.ar_model || !p.ar_model.frame) { const v = CAM.arPresetFor(form.elements.style.value); Object.assign(ar.frame, { addW: v.addW, addL: v.addL, deck: v.deck, rail: v.rail, head: v.head, headT: v.headT, foot: v.foot, upper: v.upper || 0, solid: v.solid }); } drawAR(); });
+    form.height.addEventListener('change', drawAR);
+    view.querySelectorAll('.a-variants [data-k="on"]').forEach((cb) => cb.addEventListener('change', drawAR));
+    $('#opts').addEventListener('change', A.debounce(drawAR, 300));
+
     /* delete */
     if (id) $('#p-del').addEventListener('click', async () => {
       if (!(await A.confirm('Delete this product?', 'It disappears from the website, admin and POS. Past orders keep their line items. To hide it instead, untick "Show on the website".', { okLabel: 'Delete', danger: true }))) return;
@@ -321,6 +480,7 @@
         colors: { base: f.c_base, accent: f.c_accent, trim: f.c_trim }, options: opts, images,
         active: f.active, featured: f.featured, allow_backorder: f.allow_backorder,
       };
+      if (arReady && arTouched) row.ar_model = arValue();
       const vrows = []; let bad = '';
       view.querySelectorAll('.a-variants tr[data-size]').forEach((tr) => {
         const g = (k) => tr.querySelector(`[data-k="${k}"]`);

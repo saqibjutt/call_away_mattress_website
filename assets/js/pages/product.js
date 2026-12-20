@@ -91,6 +91,7 @@
           ${pics.length > 1 ? `<button type="button" class="g-nav g-prev" aria-label="Previous picture"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
           <button type="button" class="g-nav g-next" aria-label="Next picture"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
           <span class="g-count"><b>${slide + 1}</b> / ${pics.length}</span>` : ''}
+          ${CAM.arAvailable(p) ? `<button type="button" class="ar-open" id="ar-open">${CAM.arIcon}<span>${CAM.arButtonLabel()}</span></button>` : ''}
         </div>
         <div class="gallery-thumbs">
           ${pics.length > 1 ? pics.map((s, i) => `<button type="button" data-slide="${i}" aria-pressed="${i === slide}" aria-label="Show ${CAM.esc(s.label)}">${s.html.replace(' loading="lazy"', '')}</button>`).join('') : ''}
@@ -177,6 +178,8 @@
     root.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => { sel.size = b.dataset.size; render(); }));
     root.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => { sel.options[b.dataset.opt] = b.dataset.v; render(); }));
     bindGallery();
+    const ar = root.querySelector('#ar-open');
+    if (ar) ar.addEventListener('click', openAR);
     root.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { sel.qty = Math.max(1, Math.min(10, sel.qty + +b.dataset.q)); render(); }));
     root.querySelector('#qty').addEventListener('change', (e) => { sel.qty = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1)); render(); });
     root.querySelectorAll('[role="tab"]').forEach((t) => t.addEventListener('click', () => {
@@ -190,7 +193,17 @@
     });
   }
 
+  function openAR() {
+    const fin = p.options.find((o) => o.type === 'swatch');
+    CAM.openAR(p, {
+      sizeId: sel.size, finish: CAM.swatchFor(p, sel.options), finishId: fin ? sel.options[fin.id] : undefined,
+      onSize: (s) => { sel.size = s; render(); }, // keep the page's size in step with the 3D view
+    });
+  }
+
   render();
+  // Opened from the QR code on a computer: go straight to the 3D view.
+  if (CAM.qs('ar') === '1' && CAM.arAvailable(p)) openAR();
 
   /* ---------- Reviews ---------- */
   const rv = document.createElement('section');
