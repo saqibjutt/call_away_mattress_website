@@ -272,6 +272,15 @@ table.spec tr:last-child td { border-bottom: 0; }
 .radio-card input { margin-top: .3rem; accent-color: var(--navy); width: 18px; height: 18px; }
 .radio-card .rc-body { flex: 1; } .radio-card b { color: var(--navy); } .radio-card .rc-price { font-weight: 700; color: var(--navy); }
 .radio-card p { margin: .1rem 0 0; font-size: .85rem; color: var(--muted); }
+.radio-card .rc-tag { display: inline-flex; align-items: center; gap: .2rem; margin-left: .45rem; padding: .12rem .55rem; border-radius: 999px; background: var(--sage-2); color: var(--ok); font-size: .72rem; font-weight: 700; letter-spacing: .02em; vertical-align: 2px; white-space: nowrap; }
+.radio-card .rc-today { color: var(--ok); font-weight: 600; }
+.step-panel [hidden] { display: none !important; } /* removal and delivery time stay hidden for pickup */
+@media (max-width: 560px) {
+  .radio-card { flex-wrap: wrap; }
+  .radio-card .rc-body { flex: 1 1 0; min-width: 0; }
+  .radio-card .rc-price { flex-basis: 100%; padding-left: calc(22px + .9rem); margin-top: -.3rem; font-size: .92rem; }
+  .radio-card .rc-tag { margin: .3rem 0 .1rem; }
+}
 
 /* Checkout */
 .checkout-layout { display: grid; grid-template-columns: 1fr 400px; gap: 2rem; align-items: start; padding-bottom: 40px; }

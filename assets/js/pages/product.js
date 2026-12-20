@@ -22,7 +22,7 @@
   const DELIVERY_LINES = [
     'Standard delivery for {standard} per order',
     'Old mattress removal for {removal}',
-    'Pickup from our {city} showroom',
+    'Same-day pickup from our {city} showroom',
     '{warranty}-year warranty against manufacturing defects',
     'Delivered in 3 to 7 business days in most of Canada',
   ];

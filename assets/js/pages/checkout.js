@@ -118,7 +118,7 @@
     return `<h2>Delivery</h2>
       ${remote ? `<div class="notice warn">A remote delivery surcharge of ${CAM.money(remote)} applies in ${meta.provinces.find((p) => p.code === data.province).name}.</div>` : ''}
       ${radio('delivery', 'standard', 'Standard delivery', 'Curbside or to your door in 3 to 7 business days.', std)}
-      ${radio('delivery', 'pickup', 'Pick up in store', `${CAM.esc(CAM.setting('store.address', '123 Sleepwell Avenue'))}, ${CAM.esc(CAM.setting('store.city', 'Toronto'))}. Ready in 2 business days.`, 'No delivery fee')}
+      ${radio('delivery', 'pickup', 'Pick up in store <span class="rc-tag">⚡ Same-day pickup</span>', `<span class="rc-today">Ready today</span> at ${storeAddress()}.`, 'No delivery fee')}
       <label class="check" style="margin:.4rem 0 1rem" ${data.delivery === 'pickup' ? 'hidden' : ''}><input type="checkbox" id="removal" ${data.removal ? 'checked' : ''}> Remove my old mattress (${CAM.money(ship.removal)})</label>
       <div class="field" ${data.delivery === 'pickup' ? 'hidden' : ''}><label for="window">Preferred delivery time</label><select id="window" name="window">
         ${[['any', 'Any time'], ['morning', 'Morning, 8 am to 12 pm'], ['afternoon', 'Afternoon, 12 pm to 5 pm'], ['evening', 'Evening, 5 pm to 9 pm'], ['weekend', 'Weekend']].map(([v, l]) => `<option value="${v}" ${data.window === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -288,26 +288,33 @@
     return t;
   }
 
+  // Store address for pickup lines. Skips the city when the saved address already ends with it.
+  function storeAddress() {
+    const addr = String(CAM.setting('store.address', '123 Sleepwell Avenue')).trim();
+    const city = String(CAM.setting('store.city', 'Toronto')).trim();
+    return CAM.esc(city && !addr.toLowerCase().includes(city.toLowerCase()) ? `${addr}, ${city}` : addr);
+  }
+
   async function renderConfirmation(number) {
     let o;
     try { o = await CAM.api.getOrder(number); } catch { root.innerHTML = `<div class="empty card"><h2>Order not found</h2><a class="btn btn-primary" href="index.html">Back home</a></div>`; return; }
     document.getElementById('co-title').textContent = 'Order confirmed';
     document.title = 'Order confirmed | Call Away Mattress & Furniture';
     const prov = meta.provinces.find((p) => p.code === o.shipping.province);
-    const eta = new Date(o.createdAt); eta.setDate(eta.getDate() + (o.delivery.method === 'pickup' ? 2 : 5));
+    const eta = new Date(o.createdAt); eta.setDate(eta.getDate() + (o.delivery.method === 'pickup' ? 0 : 5)); // pickup is same day
     root.innerHTML = `<div class="card confirm" style="max-width:820px;margin:0 auto">
       <div class="tick">✓</div>
       <h2>Thank you, ${CAM.esc(o.customer.firstName)}!</h2>
       <p class="muted">Your order <b style="color:var(--navy)">${CAM.esc(o.number)}</b> ${o.paymentStatus === 'paid' ? 'is paid and confirmed' : 'has been received'}. A receipt is on its way to ${CAM.esc(o.customer.email)}.</p>
       <div class="timeline"><div class="on">Order placed</div><div>Preparing</div><div>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Out for delivery'}</div><div>${o.delivery.method === 'pickup' ? 'Picked up' : 'Delivered'}</div></div>
-      <p><b>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Estimated delivery'}:</b> ${eta.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      <p><b>${o.delivery.method === 'pickup' ? 'Ready for pickup' : 'Estimated delivery'}:</b> ${o.delivery.method === 'pickup' ? 'Same day, ' : ''}${eta.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
       <div style="text-align:left;margin-top:1.5rem">
         ${o.items.map((i) => `<div class="sum-row"><span>${i.qty} × ${CAM.esc(i.name)} (${CAM.esc(i.sizeLabel || CAM.sizeById(i.sizeId).label)})</span><span>${CAM.money(i.total)}</span></div>`).join('')}
         <div class="sum-row"><span>Delivery</span><span>${o.delivery.method === 'pickup' ? 'Pickup' : CAM.money(o.totals.delivery)}</span></div>
         ${o.totals.discount ? `<div class="sum-row"><span>Discount</span><span class="neg">− ${CAM.money(o.totals.discount)}</span></div>` : ''}
         ${o.totals.taxes.map((t) => `<div class="sum-row"><span>${t.label}</span><span>${CAM.money(t.amount)}</span></div>`).join('')}
         <div class="sum-row total"><span>Order total (CAD)</span><span>${CAM.money(o.totals.total)}</span></div>
-        <p class="small muted" style="margin-top:1rem">${o.delivery.method === 'pickup' ? `Pickup at ${CAM.esc(CAM.setting('store.address', '123 Sleepwell Avenue'))}, ${CAM.esc(CAM.setting('store.city', 'Toronto'))}` : `Shipping to ${CAM.esc(o.shipping.address)}, ${CAM.esc(o.shipping.city)}, ${prov.code} ${CAM.esc(o.shipping.postal)}`}</p>
+        <p class="small muted" style="margin-top:1rem">${o.delivery.method === 'pickup' ? `Pickup at ${storeAddress()}` : `Shipping to ${CAM.esc(o.shipping.address)}, ${CAM.esc(o.shipping.city)}, ${prov.code} ${CAM.esc(o.shipping.postal)}`}</p>
       </div>
       <div class="hero-cta" style="justify-content:center;margin-bottom:0"><a class="btn btn-primary" href="shop.html">Keep shopping</a><a class="btn btn-ghost" href="track.html?order=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email || '')}">Track this order</a><button class="btn btn-ghost" id="print-receipt">Print receipt</button></div>
       <p class="small muted" style="margin-top:1.5rem">${payNote(o)}</p>
