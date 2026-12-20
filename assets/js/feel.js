@@ -1,9 +1,9 @@
 /* Call Away Mattress: "Feel it" firmness test.
  *
- * Three views, opened over the product pictures on a mattress page:
+ * Three views, opened from the Firmness box on a mattress page:
  *   Photo      press and hold the real product photo: it dents where you press
  *   Inside     cut-away of the layers: the top sinks, coils squash
- *   Lie down   a person lies on the mattress (side or back) and sinks in; the spine
+ *   Lie down   a person lies on their side on the mattress and sinks in; the spine
  *              line shows whether it stays straight
  * Each press has a matching sound and, on Android phones, a short vibration.
  *
@@ -89,9 +89,9 @@
     return rows;
   }
   /* About how far a hand pushes in (inches), for the words under the picture. */
-  const sinkInches = (f) => Math.round((0.3 + (10 - f) * 0.32) * 4) / 4;
-  const depthPx = (f) => 4 + ((10 - f) / 9) * 48;
-  const widthPx = (f) => 34 + (10 - f) * 6;
+  const sinkInches = (f) => Math.round((0.5 + (10 - f) * 0.42) * 4) / 4;
+  const depthPx = (f) => 7 + ((10 - f) / 9) * 70;
+  const widthPx = (f) => 40 + (10 - f) * 8;
 
   /* ---------- sound (made in the browser, no files) ---------- */
   let ctx = null; let noiseBuf = null;
@@ -186,7 +186,6 @@
         <span class="feel-hint"><span class="feel-hint-ico">${handIcon(20)}</span><b>Press &amp; hold</b></span>
         <span class="feel-meter"><i></i></span>
         <div class="feel-lie-bar" hidden>
-          <div class="feel-seg"><button type="button" data-pose="side">On side</button><button type="button" data-pose="back">On back</button></div>
           <button type="button" class="feel-lie-go"></button>
         </div>
         <span class="feel-dot" hidden><span class="feel-ripple-h"></span><span class="feel-disc-h">${handIcon(22)}</span></span>
@@ -261,7 +260,7 @@
     };
     function drawLie() {
       const F = curF(); const B = BODY[pose]; const soft = (10 - F) / 9;
-      const maxD = (4 + soft * 30) * (pose === 'side' ? 1.15 : 1);
+      const maxD = (7 + soft * 50) * (pose === 'side' ? 1.15 : 1);
       const s = 0.7 + soft * 0.6;
       const pts = ['shoulder', 'waist', 'hip', 'knee', 'foot'].map((k) => ({ x: B[k][0], d: depth * maxD * B[k][1], s: (k === 'hip' ? 46 : k === 'shoulder' ? 38 : 30) * s }));
       const sfn = surfaceFn(pts);
@@ -317,8 +316,8 @@
       const c = basePhoto(); if (!c) return;
       const cw = canvas.width; const ch = canvas.height; const F = curF();
       const dd = clamp(depth, -0.15, 1.1);
-      const R = cw * (0.1 + ((10 - F) / 9) * 0.12); const cx = (x / W) * cw; const cy = y * ch;
-      const sink = dd * R * (0.08 + ((10 - F) / 9) * 0.32);
+      const R = cw * (0.12 + ((10 - F) / 9) * 0.16); const cx = (x / W) * cw; const cy = y * ch;
+      const sink = dd * R * (0.12 + ((10 - F) / 9) * 0.48);
       if (Math.abs(dd) > 0.003 && photoData) {
         const x0 = Math.max(0, Math.floor(cx - R)); const y0 = Math.max(0, Math.floor(cy - R));
         const x1 = Math.min(cw, Math.ceil(cx + R)); const y1 = Math.min(ch, Math.ceil(cy + R));
@@ -452,10 +451,6 @@
       e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.innerHTML = `${speaker(on)}<span class="sr-only">Sound</span>`;
       if (on) soundPress(curF(), profile, 0.4);
     });
-    lieBar.querySelectorAll('[data-pose]').forEach((b) => b.addEventListener('click', () => {
-      pose = b.dataset.pose; drawLieBar(); words();
-      drop = 1; depth = 0; vel = 0; setLying(true);
-    }));
     lieBar.querySelector('.feel-lie-go').addEventListener('click', () => setLying(!lying));
     function drawLieBar() { lieBar.querySelectorAll('[data-pose]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pose === pose)); }
 
@@ -520,50 +515,34 @@
 
   CAM.feel = { mount, labelFor, groupFor, sleeperFor, profileFor, postureFor, handIcon };
 
-  /* ---------- product page: a "Feel the firmness" button on the pictures, and the panel over them ---------- */
+  /* ---------- product page: "Press to feel it" in the Firmness box opens the test right there ---------- */
   const pdp = document.getElementById('pdp');
   if (pdp && CAM.api) {
-    let widget = null; let product = null; let open = false; let panel = null;
-    const close = () => { open = false; attach(); };
-    const openPanel = (scroll) => {
-      open = true; attach();
-      const g = pdp.querySelector('.gallery');
-      if (scroll && g && g.getBoundingClientRect().top < 0) g.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    };
+    let widget = null; let product = null; let open = false; let panel = null; let link = null;
     function attach() {
-      const main = pdp.querySelector('.gallery-main');
-      if (!main || !product || product.type !== 'mattress' || !product.firmness) return;
-      let btn = main.querySelector('.feel-open');
-      if (!btn) {
-        btn = document.createElement('button'); btn.type = 'button'; btn.className = 'feel-open';
-        btn.innerHTML = `${handIcon(18)}<span>Feel the firmness</span>`;
-        btn.addEventListener('click', () => openPanel(false));
-        main.appendChild(btn);
-      }
       const meter = pdp.querySelector('.firm-meter');
-      if (meter && !meter.querySelector('.feel-link')) {
-        const a = document.createElement('button'); a.type = 'button'; a.className = 'feel-link';
-        a.innerHTML = `<span class="feel-link-ico">${handIcon(20)}</span><span><b>Press to feel it</b><small>Press the mattress or watch someone lie on it</small></span>`;
-        a.addEventListener('click', () => openPanel(true));
-        meter.appendChild(a);
-      }
-      if (!panel) {
+      if (!meter || !product || product.type !== 'mattress' || !product.firmness) return;
+      if (!link) {
+        link = document.createElement('button'); link.type = 'button'; link.className = 'feel-link';
+        link.innerHTML = `<span class="feel-link-ico">${handIcon(20)}</span><span><b>Press to feel it</b><small>Press the mattress or watch someone lie on it</small></span>`;
+        link.addEventListener('click', () => { open = true; attach(); });
         panel = document.createElement('div'); panel.className = 'feel-panel';
-        panel.innerHTML = '<button type="button" class="feel-close" aria-label="Close and show the pictures">×</button>';
-        panel.querySelector('.feel-close').addEventListener('click', close);
-        panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        panel.innerHTML = '<button type="button" class="feel-close" aria-label="Close the firmness test">×</button>';
+        panel.querySelector('.feel-close').addEventListener('click', () => { open = false; attach(); link.focus(); });
+        panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { open = false; attach(); link.focus(); } });
       }
-      main.classList.toggle('feel-on', open);
-      btn.hidden = open;
-      if (open && !main.contains(panel)) {
-        main.appendChild(panel);
-        if (!widget) widget = mount(panel, product); else widget.refresh();
+      const show = open ? panel : link; const hide = open ? link : panel;
+      if (hide.isConnected) hide.remove();
+      if (!meter.contains(show)) {
+        meter.appendChild(show);
+        if (open) { if (!widget) widget = mount(panel, product); else widget.refresh(); }
       }
-      if (!open && panel.isConnected) panel.remove();
     }
     CAM.api.getProduct(CAM.qs('id') || '').then((p) => {
-      product = p; attach();
-      if (CAM.qs('feel') != null) openPanel(true); // product.html?id=…&feel opens it straight away
+      product = p;
+      if (CAM.qs('feel') != null) open = true; // product.html?id=…&feel opens it straight away
+      attach();
+      if (open) { const m = pdp.querySelector('.firm-meter'); if (m) m.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); }
     }).catch(() => {});
     new MutationObserver(attach).observe(pdp, { childList: true });
   }

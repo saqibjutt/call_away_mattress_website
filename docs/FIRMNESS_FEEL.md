@@ -4,8 +4,8 @@ Shoppers can "feel" a mattress on the product page before they buy it.
 
 ## What the shopper sees
 
-On every mattress page there is a **Feel the firmness** button on the product pictures, and a
-**Press to feel it** button in the Firmness box. Both open the test over the pictures (× closes it).
+On every mattress page the Firmness box has a **Press to feel it** button. It opens the test right
+there in the Firmness box (× closes it). The product pictures are not covered.
 A link with `&feel` on the end (for example `product.html?id=cloud-nine-hybrid&feel`) opens it straight away.
 
 Three views:
@@ -13,7 +13,7 @@ Three views:
 1. **Photo** (when the product has an uploaded photo): press and hold the real photo and it dents
    where the finger is. Softer mattresses dent deeper and wider.
 2. **Inside**: a cut-away of the layers. The top sinks, coils squash. Holding longer presses harder.
-3. **Lie down**: a person lies down on the mattress, on their side or back, and sinks in. A dotted
+3. **Lie down**: a person lies down on their side on the mattress and sinks in. A dotted
    spine line shows green (straight), amber (okay) or red (not ideal), and red patches show pressure
    on shoulders and hips when it is too firm for that position.
 

@@ -1,13 +1,5 @@
 /* "Feel the firmness" test (assets/js/feel.js) */
 
-/* Button on the product pictures */
-.feel-open { position: absolute; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: .45rem; border: 0; border-radius: 999px;
-  padding: .55rem .95rem .55rem .8rem; background: var(--coral, #d9694f); color: #fff; font: 700 .88rem/1 var(--font-body, sans-serif); box-shadow: var(--shadow); cursor: pointer;
-  transition: transform .15s, background-color .2s; animation: feel-glow 2.6s ease-in-out infinite; }
-.feel-open:hover { background: var(--coral-2, #c4573e); } .feel-open:active { transform: scale(.96); }
-.feel-open[hidden] { display: none; }
-@keyframes feel-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(217, 105, 79, .45), var(--shadow); } 50% { box-shadow: 0 0 0 8px rgba(217, 105, 79, 0), var(--shadow); } }
-
 /* Link inside the Firmness box */
 .feel-link { display: flex; align-items: center; gap: .7rem; width: 100%; margin-top: .8rem; padding: .7rem .8rem; border: 2px solid var(--coral, #d9694f); border-radius: 12px;
   background: #fff7f4; color: var(--navy, #0b2a55); text-align: left; font: inherit; cursor: pointer; transition: background-color .2s, transform .15s; }
@@ -16,11 +8,9 @@
 .feel-link small { display: block; color: var(--muted, #5e6678); font-size: .8rem; }
 .feel-link-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--coral, #d9694f); color: #fff; }
 
-/* The panel replaces the pictures while open */
-.gallery-main.feel-on { aspect-ratio: auto; background: #fff; }
-.gallery-main.feel-on > :not(.feel-panel) { display: none !important; }
-.feel-panel { position: relative; padding: .8rem; }
-.feel-close { position: absolute; top: .8rem; right: .8rem; z-index: 3; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--cream, #f7f3ec); color: var(--navy, #0b2a55);
+/* The test, open inside the Firmness box */
+.feel-panel { position: relative; margin-top: .8rem; padding-top: .8rem; border-top: 1px dashed var(--line, #e4ddd0); }
+.feel-close { position: absolute; top: .8rem; right: 0; z-index: 3; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--cream, #f7f3ec); color: var(--navy, #0b2a55);
   font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .feel-close:hover { background: var(--cream-2, #efe8dc); }
 .feel-panel .feel-head { padding-right: 44px; }
@@ -79,7 +69,7 @@
 
 /* Lie down */
 .feel-test[data-mode="lie"] .feel-stage { display: flex; flex-direction: column; }
-.feel-lie-bar { order: -1; padding: 10px 10px 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.feel-lie-bar { order: -1; padding: 10px 10px 0; z-index: 2; display: flex; justify-content: flex-end; align-items: center; gap: .5rem; }
 .feel-lie-bar[hidden] { display: none; }
 .feel-seg { display: inline-flex; background: rgba(255, 255, 255, .92); border-radius: 999px; padding: 3px; box-shadow: 0 2px 6px rgba(11, 42, 85, .12); }
 .feel-seg button { border: 0; background: none; border-radius: 999px; padding: .35rem .7rem; font: 600 .8rem/1 var(--font-body, sans-serif); color: var(--navy, #0b2a55); cursor: pointer; }
@@ -110,11 +100,10 @@
 .feel-compare button[aria-pressed="true"] small { color: rgba(255, 255, 255, .75); }
 
 @media (max-width: 480px) {
-  .feel-open span { display: none; } .feel-open { padding: .6rem; }
   .feel-modes button { padding: .4rem .65rem; } .feel-modes button svg { display: none; }
   .feel-hint { font-size: .9rem; }
 }
-@media (prefers-reduced-motion: reduce) { .feel-hint, .feel-open, .feel-marker .feel-ripple, .feel-ripple-h { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .feel-hint, .feel-marker .feel-ripple, .feel-ripple-h { animation: none !important; } }
 
 /* Admin preview */
 .feel-admin { border: 1px solid var(--line, #e4ddd0); border-radius: 12px; padding: .8rem 1rem; background: #fff; }
