@@ -232,7 +232,7 @@
       </div></div></form>`;
     const deliveryInfo = (Array.isArray(ref.settings.deliveryInfo) ? ref.settings.deliveryInfo : [
       'Standard delivery for {standard} per order', 'Old mattress removal for {removal}', 'Same-day pickup from our {city} showroom',
-      '{warranty}-year warranty against manufacturing defects', 'Delivered in 3 to 7 business days in most of Canada',
+      '{warranty}-year warranty against manufacturing defects', 'Delivered in 1 to 2 business days',
     ]).map((t) => ({ text: typeof t === 'string' ? t : (t && t.text) || '' }));
     listEditor(view.querySelector('#ed-delivery'), deliveryInfo, [['text', 'Line', 'textarea']], { addLabel: '+ Add line' });
     const menuEd = view.querySelector('#ed-menu');

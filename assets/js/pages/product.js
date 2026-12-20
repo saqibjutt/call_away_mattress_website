@@ -24,7 +24,7 @@
     'Old mattress removal for {removal}',
     'Same-day pickup from our {city} showroom',
     '{warranty}-year warranty against manufacturing defects',
-    'Delivered in 3 to 7 business days in most of Canada',
+    'Delivered in 1 to 2 business days',
   ];
   function deliveryLines() {
     const saved = CAM.setting('deliveryInfo', null);
