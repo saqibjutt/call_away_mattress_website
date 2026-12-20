@@ -124,6 +124,8 @@
                 ${A.field('firmness_group', 'Firmness filter group', p.firmness_group, { options: [['', '—'], ['soft', 'Soft / plush'], ['medium', 'Medium'], ['medium-firm', 'Medium-firm'], ['firm', 'Firm']] })}
                 ${A.field('firmness_label', 'Firmness label', p.firmness_label)}
                 ${A.field('height', 'Height (inches)', p.height, { type: 'number', attrs: 'step="0.5" min="0"' })}
+                <div class="span-2 feel-admin" id="feel-preview"><b>Press to feel preview</b>
+                  <p class="muted small" style="margin:.2rem 0 0">This is what shoppers see on the product page. How deep it sinks and the sound come from the firmness number. How it moves comes from the materials: memory or gel foam sinks slowly, coils and innerspring bounce, latex springs back fast. Changing the number fills in the label and filter group for you.</p></div>
               </div>
               <div data-for="bed bedding" class="span-2 a-form inner">
                 ${A.field('style', 'Style or kind', p.style, { hint: 'Used by the shop filter. Beds: Platform, Storage, Upholstered, Metal, Adjustable, Bunk. Bedding: Sheet set, Pillow, Protector, Duvet…' })}
@@ -185,6 +187,21 @@
     });
     const drawArt = () => { const c = current(); $('#p-art').style.setProperty('--tint', c.colors.trim); $('#p-art').innerHTML = CAM.productArt(artProduct(c), { cutaway: true }); };
     ['c_base', 'c_accent', 'c_trim', 'materials', 'name'].forEach((n) => form[n].addEventListener('input', A.debounce(drawArt, 120)));
+
+    /* "Press to feel" preview (assets/js/feel.js). Label and filter group follow the number unless you typed your own. */
+    if (CAM.feel) {
+      const feelProduct = () => ({ name: form.name.value, firmness: +form.firmness.value || 6, firmnessLabel: form.firmness_label.value, materials: form.materials.value.split(',').map((x) => x.trim()).filter(Boolean) });
+      const feel = CAM.feel.mount($('#feel-preview'), feelProduct());
+      let lastF = +form.firmness.value || 6;
+      form.firmness.addEventListener('input', () => {
+        const n = Math.round(+form.firmness.value);
+        if (!(n >= 1 && n <= 10)) return;
+        if (!form.firmness_label.value.trim() || form.firmness_label.value === CAM.feel.labelFor(lastF)) form.firmness_label.value = CAM.feel.labelFor(n);
+        if (!form.firmness_group.value || form.firmness_group.value === CAM.feel.groupFor(lastF)) form.firmness_group.value = CAM.feel.groupFor(n);
+        lastF = n;
+      });
+      ['firmness', 'firmness_label', 'materials', 'name'].forEach((n) => form[n].addEventListener('input', A.debounce(() => feel.update(feelProduct()), 150)));
+    }
 
     /* variants */
     view.querySelectorAll('.a-variants tr[data-size] [data-k="on"]').forEach((cb) => cb.addEventListener('change', () => cb.closest('tr').classList.toggle('off', !cb.checked)));

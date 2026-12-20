@@ -1,0 +1,36 @@
+/* "Press to feel" firmness test (assets/js/feel.js) */
+.feel-test { margin-top: .9rem; padding-top: .9rem; border-top: 1px dashed var(--line, #e4ddd0); }
+.feel-head { display: flex; align-items: center; gap: .6rem; }
+.feel-head b { color: var(--navy, #0b2a55); }
+.feel-sub { font-size: .8rem; color: var(--muted, #5e6678); flex: 1; }
+.feel-sound { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line, #e4ddd0); background: #fff; color: var(--navy, #0b2a55); cursor: pointer; }
+.feel-sound[aria-pressed="false"] { color: var(--muted, #5e6678); }
+.feel-stage { position: relative; margin: .6rem 0 .4rem; border-radius: 12px; background: linear-gradient(180deg, #f7f3ec 0%, #efe8dc 100%);
+  cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+.feel-stage svg { width: 100%; height: auto; display: block; }
+.feel-stage polygon { stroke: rgba(11, 42, 85, .08); stroke-width: 1; }
+.feel-outline { fill: none; stroke: rgba(11, 42, 85, .35); stroke-width: 1.5; }
+.feel-coils path { fill: none; stroke: #9aa4b5; stroke-width: 1.6; stroke-linejoin: round; }
+.feel-shadow { fill: rgba(11, 42, 85, .08); }
+.feel-ring { fill: none; stroke: var(--coral, #d9694f); stroke-width: 2; }
+.feel-hand { fill: #f1c9a8; stroke: #c98d6a; stroke-width: 2; transition: opacity .2s; }
+.feel-hand .feel-nail { stroke: #e2a98a; stroke-linecap: round; }
+.feel-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-size: .75rem; font-weight: 600; color: var(--navy, #0b2a55);
+  background: rgba(255, 255, 255, .85); border-radius: 999px; padding: .15rem .7rem; pointer-events: none; animation: feel-nudge 2.4s ease-in-out infinite; }
+.feel-meter { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 4px; border-radius: 4px; background: rgba(11, 42, 85, .08); pointer-events: none; }
+.feel-meter i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--coral, #d9694f); }
+.feel-test.pressed .feel-stage { box-shadow: inset 0 2px 10px rgba(11, 42, 85, .12); }
+.feel-read { display: flex; flex-direction: column; gap: .1rem; font-size: .85rem; }
+.feel-read b { color: var(--navy, #0b2a55); }
+.feel-read span { color: var(--muted, #5e6678); }
+.feel-compare { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; font-size: .8rem; color: var(--muted, #5e6678); }
+.feel-compare button { border: 1px solid var(--line, #e4ddd0); background: #fff; border-radius: 999px; padding: .25rem .7rem; font: inherit; font-weight: 600; color: var(--navy, #0b2a55); cursor: pointer; }
+.feel-compare button small { font-weight: 400; color: var(--muted, #5e6678); }
+.feel-compare button[aria-pressed="true"] { background: var(--navy, #0b2a55); border-color: var(--navy, #0b2a55); color: #fff; }
+.feel-compare button[aria-pressed="true"] small { color: rgba(255, 255, 255, .75); }
+@keyframes feel-nudge { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 3px); } }
+@media (prefers-reduced-motion: reduce) { .feel-hint { animation: none; } }
+/* Admin preview */
+.feel-admin { border: 1px solid var(--line, #e4ddd0); border-radius: 12px; padding: .8rem 1rem; background: #fff; }
+.feel-admin .feel-test { margin-top: .2rem; padding-top: 0; border-top: 0; }
+@media (max-width: 420px) { .feel-sub { display: none; } .feel-head b { flex: 1; } }
