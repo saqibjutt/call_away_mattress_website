@@ -8,7 +8,7 @@
 -- switch the preview off for a product.
 
 alter table public.products add column if not exists ar_model jsonb;
-comment on column public.products.ar_model is '3D/AR: {glb, usdz, sizeId, off}; null = automatic true-size preview';
+comment on column public.products.ar_model is 'View in your room (3D/AR): on, source, glb, usdz, sizeId, mattress, frame, tex, tileCm (see assets/js/ar.js); null = automatic';
 
 -- Storefront catalog with sale prices (the regular price is shown struck through).
 create or replace function public.get_storefront() returns jsonb

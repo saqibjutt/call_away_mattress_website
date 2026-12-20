@@ -100,7 +100,7 @@ create table if not exists public.products (
   options          jsonb not null default '[]'::jsonb,  -- [{id,label,type,choices:[{id,label,price,swatch?}]}]
   warranty_years   int,
   images           text[] not null default '{}',
-  ar_model         jsonb,                               -- 3D/AR: {glb, usdz, sizeId, off}; null = automatic true-size preview
+  ar_model         jsonb,                               -- View in your room (3D/AR) settings, see assets/js/ar.js; null = automatic
   allow_backorder  boolean not null default false,
   featured         boolean not null default false,
   active           boolean not null default true,
