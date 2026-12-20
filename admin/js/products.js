@@ -54,7 +54,7 @@
   });
 
   /* ================= EDITOR ================= */
-  const OPTION_TYPES = [['choice', 'Choice (buttons)'], ['swatch', 'Colour swatch'], ['toggle', 'Yes / no add-on']];
+  const OPTION_TYPES = [['choice', 'Choice (buttons)'], ['swatch', 'Colour swatch'], ['toggle', 'Yes / no add-on'], ['quantity', 'Add-on with quantity (e.g. pillows)']];
 
   async function editor(view, id) {
     const ref = await A.ref();
@@ -68,7 +68,7 @@
         materials: [], style: null, height: 12, features: [], specs: {}, rating: 0, review_count: 0, badge: '', colors: { base: '#f4efe6', accent: '#3b5b8c', trim: '#c8d3e6' },
         options: [], warranty_years: 10, images: [], allow_backorder: false, featured: false, active: true, sort_order: 100 };
     }
-    const options = JSON.parse(JSON.stringify(p.options || []));
+    const options = JSON.parse(JSON.stringify(p.options || [])).map((o) => ({ ...o, choices: o.choices || [] }));
     const images = [...(p.images || [])];
     // 3D & AR ("View in your room"). The column comes from supabase/update_ar.sql.
     const arReady = id ? 'ar_model' in p : !(await A.sb.from('products').select('ar_model').limit(1)).error;
@@ -118,7 +118,7 @@
             </section>
 
             <section class="a-card"><div class="a-card-head"><h3>Options and add-ons</h3><button type="button" class="btn btn-ghost btn-sm" id="opt-add">+ Add option</button></div>
-              <p class="muted small">Shoppers pick one choice per option. The choice price is added to the size price (use a negative number for a discount).</p>
+              <p class="muted small">Shoppers pick one choice per option. The choice price is added to the size price (use a negative number for a discount). An <b>add-on with quantity</b> shows "No thanks" and an add button, then lets the shopper pick how many (for example 1, 2 or 3 pillows), charged per item.</p>
               <div id="opts"></div>
             </section>
 
@@ -231,19 +231,34 @@
             <select data-o="type">${OPTION_TYPES.map(([v, l]) => `<option value="${v}" ${o.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
             <button type="button" class="icon-x" data-rm-opt title="Remove option">×</button>
           </div>
-          <table class="a-table compact"><thead><tr><th>Choice</th><th>Extra price</th>${o.type === 'swatch' ? '<th>Colour</th>' : ''}<th></th></tr></thead><tbody>
+          ${CAM.opts.isQty(o) ? `<div class="a-optqty">
+            <div class="a-field"><label>Price each ($)</label><input data-q="price" type="number" min="0" step="0.01" value="${+o.price || 0}"></div>
+            <div class="a-field"><label>Most per item</label><input data-q="max" type="number" min="1" max="99" step="1" value="${CAM.opts.max(o)}"></div>
+            <div class="a-field"><label>One is called</label><input data-q="unit" value="${A.esc(o.unit || '')}" placeholder="pillow"></div>
+            <div class="a-field"><label>More than one</label><input data-q="unitPlural" value="${A.esc(o.unitPlural || '')}" placeholder="pillows"></div>
+            <div class="a-field" style="grid-column:1/-1"><label>Add button text</label><input data-q="addLabel" value="${A.esc(o.addLabel || '')}" placeholder="Add pillows"><small>Shoppers see "No thanks" and this button, then − 1 + to choose how many.</small></div>
+          </div>` : `<table class="a-table compact"><thead><tr><th>Choice</th><th>Extra price</th>${o.type === 'swatch' ? '<th>Colour</th>' : ''}<th></th></tr></thead><tbody>
           ${o.choices.map((c, ci) => `<tr data-ci="${ci}"><td><input data-c="label" value="${A.esc(c.label)}"></td>
             <td><input data-c="price" type="number" step="1" value="${+c.price || 0}" size="6"></td>
             ${o.type === 'swatch' ? `<td><input data-c="swatch" type="color" value="${A.esc(c.swatch || '#cccccc')}"></td>` : ''}
             <td><button type="button" class="icon-x" data-rm-choice title="Remove choice">×</button></td></tr>`).join('')}
           </tbody></table>
-          <button type="button" class="link-btn small" data-add-choice>+ Add choice</button>
+          <button type="button" class="link-btn small" data-add-choice>+ Add choice</button>`}
         </div>`).join('') || '<p class="muted small">No options. Add finishes, foundations, assembly or other add-ons.</p>';
       $('#opts').querySelectorAll('.a-opt').forEach((el) => {
         const oi = +el.dataset.oi;
         el.querySelector('[data-o="label"]').addEventListener('input', (e) => { options[oi].label = e.target.value; });
-        el.querySelector('[data-o="type"]').addEventListener('change', (e) => { collectOptions(); options[oi].type = e.target.value; drawOptions(); drawArt(); });
+        el.querySelector('[data-o="type"]').addEventListener('change', (e) => {
+          collectOptions(); const o = options[oi]; o.type = e.target.value;
+          if (o.type === 'quantity') {
+            // Start from the old add-on price, e.g. a "Add 2 pillows +$99" toggle becomes $99 each; adjust as needed.
+            if (o.price == null) o.price = Math.max(0, ...o.choices.map((c) => +c.price || 0));
+            if (!o.unit) o.unit = 'item'; if (!o.max) o.max = 10;
+          } else if (!o.choices.length) o.choices.push({ id: '', label: '', price: 0 });
+          drawOptions(); drawArt();
+        });
         el.querySelector('[data-rm-opt]').addEventListener('click', () => { collectOptions(); options.splice(oi, 1); drawOptions(); drawArt(); });
+        if (CAM.opts.isQty(options[oi])) return;
         el.querySelector('[data-add-choice]').addEventListener('click', () => { collectOptions(); options[oi].choices.push({ id: '', label: '', price: 0 }); drawOptions(); });
         el.querySelectorAll('[data-rm-choice]').forEach((b) => b.addEventListener('click', () => { collectOptions(); options[oi].choices.splice(+b.closest('tr').dataset.ci, 1); drawOptions(); drawArt(); }));
         el.querySelectorAll('[data-c="swatch"]').forEach((i) => i.addEventListener('input', A.debounce(drawArt, 120)));
@@ -255,6 +270,17 @@
         const o = options[+el.dataset.oi]; if (!o) return;
         o.label = el.querySelector('[data-o="label"]').value.trim();
         o.type = el.querySelector('[data-o="type"]').value;
+        if (CAM.opts.isQty(o)) {
+          const q = (k) => el.querySelector(`[data-q="${k}"]`);
+          if (q('price')) {
+            o.price = Math.max(0, +q('price').value || 0);
+            o.max = Math.max(1, Math.min(99, parseInt(q('max').value, 10) || 10));
+            o.unit = q('unit').value.trim() || 'item';
+            o.unitPlural = q('unitPlural').value.trim(); if (!o.unitPlural) delete o.unitPlural;
+            o.addLabel = q('addLabel').value.trim(); if (!o.addLabel) delete o.addLabel;
+          }
+          return;
+        }
         el.querySelectorAll('tr[data-ci]').forEach((tr) => {
           const c = o.choices[+tr.dataset.ci]; if (!c) return;
           c.label = tr.querySelector('[data-c="label"]').value.trim();
@@ -467,8 +493,12 @@
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(pid || '')) { A.toast('The URL id can only use lowercase letters, numbers and dashes.', 'error'); return; }
       const specs = {};
       A.lines(form.specs.value).forEach((l) => { const i = l.indexOf(':'); if (i > 0) specs[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
-      const opts = collectOptions().filter((o) => o.label && o.choices.some((c) => c.label));
-      opts.forEach((o) => { o.choices = o.choices.filter((c) => c.label); });
+      const opts = JSON.parse(JSON.stringify(collectOptions())).filter((o) => o.label && (CAM.opts.isQty(o) || o.choices.some((c) => c.label)));
+      opts.forEach((o) => {
+        if (CAM.opts.isQty(o)) { o.choices = []; return; }
+        o.choices = o.choices.filter((c) => c.label);
+        ['price', 'max', 'unit', 'unitPlural', 'addLabel'].forEach((k) => delete o[k]);
+      });
       const isM = f.type === 'mattress';
       const row = {
         id: pid, type: f.type, name: f.name, tagline: f.tagline, description: f.description, category_id: f.category_id, badge: f.badge,

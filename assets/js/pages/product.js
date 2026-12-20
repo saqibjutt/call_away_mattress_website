@@ -14,7 +14,7 @@
 
   // Initial selection: Queen if offered, else first size; first choice of each option.
   const sel = { size: p.sizes.includes('queen') ? 'queen' : p.sizes[0], options: {}, qty: 1 };
-  p.options.forEach((o) => (sel.options[o.id] = o.choices[0].id));
+  p.options.forEach((o) => (sel.options[o.id] = CAM.opts.initial(o)));
   if (CAM.qs('size') && p.sizes.includes(CAM.qs('size'))) sel.size = CAM.qs('size');
 
   // Delivery tab lines come from Admin > Website content > Product page delivery tab.
@@ -38,7 +38,24 @@
 
   const delta = (n) => (n === 0 ? 'Included' : n > 0 ? `+ ${CAM.money(n)}` : `− ${CAM.money(-n)}`);
 
+  /** A quantity add-on (e.g. pillows): "No thanks" or "Add pillows", then how many. */
+  function quantityBlock(o) {
+    const n = CAM.opts.count(o, sel.options[o.id]);
+    const max = CAM.opts.max(o);
+    const each = +o.price || 0;
+    return `<div class="opt-block"><div class="opt-title">${CAM.esc(o.label)} <span>${n ? `${n} ${CAM.esc(CAM.opts.unit(o, n))}` : 'None'}</span></div>
+      <div class="choice-row">
+        <button class="opt-card" data-qopt="${o.id}" data-qset="0" aria-pressed="${!n}"><b>No thanks</b><span>Included</span></button>
+        <button class="opt-card" data-qopt="${o.id}" data-qset="${n || 1}" aria-pressed="${!!n}"><b>${CAM.esc(CAM.opts.addLabel(o))}</b><span>+ ${CAM.money(each)} each</span></button>
+      </div>
+      ${n ? `<div class="opt-qty">
+        <div class="qty"><button data-qopt="${o.id}" data-qset="${n - 1}" aria-label="One less ${CAM.esc(CAM.opts.unit(o, 1))}">−</button><span aria-live="polite">${n}</span><button data-qopt="${o.id}" data-qset="${Math.min(max, n + 1)}" aria-label="One more ${CAM.esc(CAM.opts.unit(o, 1))}" ${n >= max ? 'disabled' : ''}>+</button></div>
+        <span>${n} ${CAM.esc(CAM.opts.unit(o, n))} × ${CAM.money(each)} = <b>+ ${CAM.money(each * n)}</b></span>
+      </div>` : ''}</div>`;
+  }
+
   function optionBlock(o) {
+    if (CAM.opts.isQty(o)) return quantityBlock(o);
     const current = o.choices.find((c) => c.id === sel.options[o.id]);
     if (o.type === 'swatch') {
       return `<div class="opt-block"><div class="opt-title">${CAM.esc(o.label)} <span>${CAM.esc(current.label)}</span></div>
@@ -177,6 +194,7 @@
   function bind() {
     root.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => { sel.size = b.dataset.size; render(); }));
     root.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => { sel.options[b.dataset.opt] = b.dataset.v; render(); }));
+    root.querySelectorAll('[data-qopt]').forEach((b) => b.addEventListener('click', () => { sel.options[b.dataset.qopt] = +b.dataset.qset; render(); }));
     bindGallery();
     const ar = root.querySelector('#ar-open');
     if (ar) ar.addEventListener('click', openAR);

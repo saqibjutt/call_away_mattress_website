@@ -361,20 +361,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -490,20 +484,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -641,20 +629,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -770,20 +752,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -900,20 +876,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -1029,20 +999,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -1150,20 +1114,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -1280,20 +1238,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -1408,20 +1360,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",
@@ -1537,20 +1483,14 @@ window.CAM_CATALOG = {
         },
         {
           "id": "pillows",
-          "label": "Cooling pillows (pair)",
-          "type": "toggle",
-          "choices": [
-            {
-              "id": "no",
-              "label": "No thanks",
-              "price": 0
-            },
-            {
-              "id": "yes",
-              "label": "Add 2 pillows",
-              "price": 99
-            }
-          ]
+          "label": "Cooling pillows",
+          "type": "quantity",
+          "price": 49.5,
+          "unit": "pillow",
+          "unitPlural": "pillows",
+          "addLabel": "Add pillows",
+          "max": 10,
+          "choices": []
         },
         {
           "id": "foundation",

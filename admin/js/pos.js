@@ -16,7 +16,7 @@
     const products = () => {
       const m = new Map();
       variants.filter((v) => v.product_active || sale.lines.some((l) => l.productId === v.product_id)).forEach((v) => {
-        if (!m.has(v.product_id)) m.set(v.product_id, { id: v.product_id, name: v.product_name, type: v.product_type, category: v.category_name, options: v.options || [], colors: v.colors, materials: v.materials || [], images: v.images || [], active: v.product_active, variants: [] });
+        if (!m.has(v.product_id)) m.set(v.product_id, { id: v.product_id, name: v.product_name, type: v.product_type, category: v.category_name, options: (v.options || []).map((o) => ({ ...o, choices: o.choices || [] })), colors: v.colors, materials: v.materials || [], images: v.images || [], active: v.product_active, variants: [] });
         m.get(v.product_id).variants.push(v);
       });
       return [...m.values()];
@@ -77,9 +77,22 @@
       view.querySelectorAll('.pos-chips button').forEach((x) => x.classList.toggle('on', x === b)); filter.t = b.dataset.t; drawGrid();
     }));
 
-    const defaultOptions = (opts) => Object.fromEntries(opts.map((o) => [o.id, (o.choices.find((c) => ['no', 'none'].includes(c.id)) || o.choices[0] || {}).id]));
-    const optionPrice = (opts, chosen) => opts.reduce((n, o) => n + +((o.choices.find((c) => c.id === chosen[o.id]) || {}).price || 0), 0);
-    const optionText = (opts, chosen) => opts.map((o) => { const c = o.choices.find((x) => x.id === chosen[o.id]); return c && !(+c.price === 0 && ['no', 'none'].includes(c.id)) ? `${o.label}: ${c.label}` : null; }).filter(Boolean);
+    const defaultOptions = (opts) => CAM.opts.defaults(opts, true);
+    const optionPrice = (opts, chosen) => CAM.opts.total(opts, chosen);
+    const optionText = (opts, chosen) => CAM.opts.texts(opts, chosen);
+    /** Buttons for one option. A quantity add-on (pillows) shows "No thanks" / "Add pillows", then − n +. */
+    const optionPicker = (o, chosen) => {
+      if (!CAM.opts.isQty(o)) {
+        return `<div class="pos-opts">${o.choices.map((c) => `<button type="button" data-o="${A.esc(o.id)}" data-c="${A.esc(c.id)}" class="${chosen[o.id] === c.id ? 'on' : ''}">${c.swatch ? `<i style="background:${A.esc(c.swatch)}"></i>` : ''}${A.esc(c.label)}${+c.price ? ` <small>${c.price > 0 ? '+' : '−'}${A.money(Math.abs(c.price))}</small>` : ''}</button>`).join('')}</div>`;
+      }
+      const n = CAM.opts.count(o, chosen[o.id]); const max = CAM.opts.max(o); const each = +o.price || 0; const id = A.esc(o.id);
+      return `<div class="pos-opts">
+          <button type="button" data-qo="${id}" data-qn="0" class="${n ? '' : 'on'}">No thanks</button>
+          <button type="button" data-qo="${id}" data-qn="${n || 1}" class="${n ? 'on' : ''}">${A.esc(CAM.opts.addLabel(o))} <small>+${A.money(each)} each</small></button>
+        </div>
+        ${n ? `<div class="pos-optqty"><div class="qty sm"><button type="button" data-qo="${id}" data-qn="${n - 1}" aria-label="One less">−</button><span>${n}</span><button type="button" data-qo="${id}" data-qn="${Math.min(max, n + 1)}" aria-label="One more" ${n >= max ? 'disabled' : ''}>+</button></div>
+          <span class="muted small">${n} ${A.esc(CAM.opts.unit(o, n))} · +${A.money(each * n)}</span></div>` : ''}`;
+    };
 
     function pickDialog(p) {
       let v = p.variants.find((x) => x.size_id === 'queen' && x.stock_qty > 0) || p.variants.find((x) => x.stock_qty > 0) || p.variants[0];
@@ -94,7 +107,7 @@
           <div>
             <div class="a-label">Size</div>
             <div class="pos-sizes">${p.variants.map((x) => `<button type="button" data-v="${x.variant_id}" class="${x === v ? 'on' : ''}"><b>${A.esc(x.size_label)}</b><span>${x.sale_price != null ? `<s class="muted">${A.money(x.price)}</s> <b class="pos-sale">${A.money(x.sale_price)}</b>` : A.money(x.price)}</span><span class="stock ${x.stock_qty <= 0 ? 'out' : x.is_low ? 'low' : ''}">${x.stock_qty} in stock</span></button>`).join('')}</div>
-            ${p.options.map((o) => `<div class="a-label">${A.esc(o.label)}</div><div class="pos-opts">${o.choices.map((c) => `<button type="button" data-o="${A.esc(o.id)}" data-c="${A.esc(c.id)}" class="${chosen[o.id] === c.id ? 'on' : ''}">${c.swatch ? `<i style="background:${A.esc(c.swatch)}"></i>` : ''}${A.esc(c.label)}${+c.price ? ` <small>${c.price > 0 ? '+' : '−'}${A.money(Math.abs(c.price))}</small>` : ''}</button>`).join('')}</div>`).join('')}
+            ${p.options.map((o) => `<div class="a-label">${A.esc(o.label)}</div>${optionPicker(o, chosen)}`).join('')}
             <div class="pos-pick-foot">
               <div class="qty"><button type="button" data-q="-1">−</button><span>${qty}</span><button type="button" data-q="1">+</button></div>
               <button type="button" class="btn btn-primary" id="pk-add">${v.stock_qty < qty ? 'Add as special sale' : 'Add'} · ${A.money(unit * qty)}</button>
@@ -103,6 +116,7 @@
           </div></div>`;
         box.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { v = p.variants.find((x) => x.variant_id === b.dataset.v); draw(); }));
         box.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { chosen[b.dataset.o] = b.dataset.c; draw(); }));
+        box.querySelectorAll('[data-qo]').forEach((b) => b.addEventListener('click', () => { chosen[b.dataset.qo] = +b.dataset.qn; draw(); }));
         box.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { qty = Math.max(1, Math.min(99, qty + +b.dataset.q)); draw(); }));
         box.querySelector('#pk-add').addEventListener('click', () => { addLine(v, { ...chosen }, qty); m.close(); A.toast(`Added ${p.name} ${v.size_label}`); });
       };

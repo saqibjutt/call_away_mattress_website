@@ -27,6 +27,7 @@ All products, prices, stock, content, orders and customers live in Supabase.
 - **Store name update:** run [`supabase/update_branding.sql`](supabase/update_branding.sql) once to set the name to Call Away Mattress & Furniture Inc.
 - **Staff accounts:** run [`supabase/update_staff.sql`](supabase/update_staff.sql) once so admins can add and manage staff logins in Staff & access.
 - **Already ran it before the sales update?** Run [`supabase/update_sales.sql`](supabase/update_sales.sql) once (Admin → Sales & offers).
+- **Pillows by quantity:** run [`supabase/update_pillows.sql`](supabase/update_pillows.sql) once. Shoppers and the POS then tap "Add pillows" and choose 1 to 10 pillows, charged per pillow. Any add-on can work this way: pick "Add-on with quantity" as the option type in Admin > Products.
 - **3D & AR models:** run [`supabase/update_ar.sql`](supabase/update_ar.sql) once so you can upload 3D models per product (the automatic preview works without it).
 - **Already ran it before the payments update?** Run [`supabase/update_payments.sql`](supabase/update_payments.sql) once (Settings → Payments, test mode).
 - **Admin and POS:** `/admin/` (for example https://saqibjutt.github.io/call_away_mattress_website/admin/).

@@ -38,7 +38,7 @@ window.CAM = window.CAM || {};
   function normalise(c) {
     // Numbers from Postgres numeric columns arrive as numbers already; make sure the shapes are complete.
     c.products.forEach((p) => {
-      p.compareAt = p.compareAt || {}; p.prices = p.prices || {}; p.options = p.options || [];
+      p.compareAt = p.compareAt || {}; p.prices = p.prices || {}; p.options = (p.options || []).map((o) => ({ ...o, choices: o.choices || [] }));
       p.images = p.images || []; p.materials = p.materials || []; p.features = p.features || [];
       p.specs = p.specs || {}; p.soldOut = p.soldOut || []; p.arModel = p.arModel || null;
     });
@@ -186,12 +186,8 @@ window.CAM = window.CAM || {};
 
   /** Price of a product for a size and a set of chosen options. */
   CAM.priceFor = (product, sizeId, options = {}) => {
-    let price = product.prices[sizeId] ?? Math.min(...Object.values(product.prices));
-    for (const opt of product.options) {
-      const choice = opt.choices.find((c) => c.id === options[opt.id]);
-      if (choice) price += +choice.price;
-    }
-    return price;
+    const price = product.prices[sizeId] ?? Math.min(...Object.values(product.prices));
+    return price + CAM.opts.total(product.options, options);
   };
   CAM.fromPrice = (p) => Math.min(...Object.values(p.prices));
   CAM.stars = (r) => {

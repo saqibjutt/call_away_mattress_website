@@ -16,6 +16,7 @@ is secured, and the path to Laravel + MySQL later.
 | 3a | Payment settings: test / production mode, checkout methods, provider keys, simulated test payments | Done |
 | 3c | Sales and offers: percent or dollars off chosen products, categories or everything, by size, with start/end dates and a badge | Done |
 | 3d | View in your room: 3D viewer and AR on the product page (iPhone Quick Look, Android WebXR / Scene Viewer), automatic true-size models for mattresses and beds, 3D model upload per product | Done (run `supabase/update_ar.sql` for uploads) |
+| 3e | Add-ons with a quantity: "Add pillows" then choose how many (1 to 10), priced per pillow, on the website, cart, checkout, POS and receipts; new "Add-on with quantity" option type in the product editor | Done (run `supabase/update_pillows.sql`) |
 | 3b | Real online payments and order emails | Needs your Stripe/Moneris and email accounts (section 8) |
 | 4 | Move to Laravel + MySQL on our own hosting | Later (section 8) |
 

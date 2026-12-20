@@ -213,6 +213,10 @@ table.spec tr:last-child td { border-bottom: 0; }
 .opt-card[disabled] { opacity: .4; cursor: not-allowed; }
 .choice-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .choice-row .opt-card { flex: 1 1 140px; }
+.opt-qty { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .6rem; font-size: .88rem; color: var(--muted); }
+.opt-qty b { color: var(--navy); }
+.opt-qty .qty span { min-width: 2em; text-align: center; font-weight: 600; color: var(--navy); }
+.qty button[disabled] { opacity: .35; cursor: not-allowed; }
 .swatches { display: flex; gap: .7rem; flex-wrap: wrap; }
 .swatch { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--line); cursor: pointer; }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--navy); }

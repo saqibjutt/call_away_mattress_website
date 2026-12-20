@@ -60,6 +60,7 @@ returns table (variant_id uuid, unit_price numeric, product_name text, size_labe
 language plpgsql stable security definer set search_path = public as $$
 declare
   prod public.products; v record; sp record; opt jsonb; choice jsonb; v_add numeric := 0; v_txt text[] := '{}'; v_price numeric;
+  v_raw text; v_n int; v_max int;
 begin
   select * into prod from public.products where id = p_product_id and active;
   if not found then raise exception 'A product in your cart is no longer available.' using errcode = 'P0001'; end if;
@@ -72,6 +73,24 @@ begin
   if sp.price is not null then v.price := sp.price; end if;
 
   for opt in select value from jsonb_array_elements(prod.options) loop
+    -- Add-on with a quantity (e.g. pillows): the value is how many, charged at "price" each.
+    if opt ->> 'type' = 'quantity' then
+      v_raw := coalesce(p_options, '{}'::jsonb) ->> (opt ->> 'id');
+      v_max := least(99, greatest(1, coalesce(nullif(opt ->> 'max', '')::int, 10)));
+      v_n := case when v_raw is null or v_raw in ('', 'no', 'none') then 0
+                  when v_raw = 'yes' then least(2, v_max)          -- carts from before: "yes" was the pillow pair
+                  when v_raw ~ '^[0-9]{1,3}$' then v_raw::int end;
+      if v_n is null or v_n > v_max then
+        raise exception 'Choose up to % % with %.', v_max, coalesce(nullif(opt ->> 'unitPlural', ''), coalesce(nullif(opt ->> 'unit', ''), 'item') || 's'), prod.name using errcode = 'P0001';
+      end if;
+      if v_n > 0 then
+        v_add := v_add + v_n * coalesce((opt ->> 'price')::numeric, 0);
+        v_txt := v_txt || ((opt ->> 'label') || ': ' || v_n || ' ' ||
+                 case when v_n = 1 then coalesce(nullif(opt ->> 'unit', ''), 'item')
+                      else coalesce(nullif(opt ->> 'unitPlural', ''), coalesce(nullif(opt ->> 'unit', ''), 'item') || 's') end);
+      end if;
+      continue;
+    end if;
     if coalesce(p_options, '{}'::jsonb) ? (opt ->> 'id') then
       choice := null;
       select e.value into choice from jsonb_array_elements(opt -> 'choices') e

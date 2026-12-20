@@ -74,12 +74,5 @@
   };
 
   /** Human-readable option summary for a cart line. */
-  CAM.describeOptions = (product, options) =>
-    product.options
-      .map((opt) => {
-        const c = opt.choices.find((x) => x.id === options[opt.id]);
-        if (!c || c.price === 0 && (c.id === 'no' || c.id === 'none')) return null;
-        return `${opt.label}: ${c.label}`;
-      })
-      .filter(Boolean);
+  CAM.describeOptions = (product, options) => CAM.opts.texts(product.options, options);
 })(window.CAM);

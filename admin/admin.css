@@ -123,6 +123,7 @@ body.admin { background: #f4f1ea; font-size: 15px; }
 
 /* Option editor, list editor, images */
 .a-opt { border: 1px solid var(--line); border-radius: 12px; padding: .8rem; margin-bottom: .8rem; background: #fdfcfa; }
+.a-optqty { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .a-opt-head { display: grid; grid-template-columns: 1fr 180px 28px; gap: .5rem; margin-bottom: .5rem; }
 .a-opt-head input, .a-opt-head select { padding: .5rem .7rem; border: 1px solid #ddd5c7; border-radius: 8px; font: inherit; font-weight: 600; }
 .a-rep { display: flex; gap: .6rem; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: .7rem; margin-bottom: .6rem; background: #fdfcfa; }
@@ -187,6 +188,8 @@ body[data-view="pos"] .a-view { max-width: none; padding-bottom: 1rem; }
 .pos-chips, .pos-opts, .pos-sizes { display: flex; gap: .4rem; flex-wrap: wrap; }
 .pos-chips button, .pos-opts button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: .45rem .9rem; font: 500 .88rem var(--font-body); cursor: pointer; color: var(--ink); display: inline-flex; gap: .4rem; align-items: center; transition: .15s; }
 .pos-chips button.on, .pos-opts button.on { border-color: var(--navy); background: var(--navy); color: #fff; }
+.pos-optqty { display: flex; align-items: center; gap: .7rem; margin-top: .5rem; }
+.pos-optqty .qty button[disabled] { opacity: .35; cursor: not-allowed; }
 .pos-opts i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
 .pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .8rem; }
 .pos-item { background: #fff; border: 0; border-radius: 14px; box-shadow: var(--shadow); padding: .7rem; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: .2rem; font: inherit; color: var(--ink); transition: transform .15s, box-shadow .15s; }
