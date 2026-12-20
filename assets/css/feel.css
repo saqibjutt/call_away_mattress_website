@@ -78,7 +78,7 @@
   font: 700 .82rem/1 var(--font-body, sans-serif); cursor: pointer; box-shadow: 0 2px 6px rgba(11, 42, 85, .15); }
 .feel-body .feel-pillow { fill: #fff; stroke: #d8d2c6; stroke-width: 1.5; }
 .feel-body .feel-leg { stroke: #2a3f66; stroke-linecap: round; fill: none; }
-.feel-body .feel-torso { stroke: #3b5b8c; stroke-linecap: round; fill: none; }
+.feel-body .feel-torso { stroke: #3b5b8c; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .feel-body .feel-hip { fill: #2a3f66; }
 .feel-body .feel-arm { stroke: #e9b994; stroke-linecap: round; fill: none; }
 .feel-body .feel-head-c { fill: #e9b994; }

@@ -89,9 +89,9 @@
     return rows;
   }
   /* About how far a hand pushes in (inches), for the words under the picture. */
-  const sinkInches = (f) => Math.round((0.5 + (10 - f) * 0.42) * 4) / 4;
-  const depthPx = (f) => 7 + ((10 - f) / 9) * 70;
-  const widthPx = (f) => 40 + (10 - f) * 8;
+  const sinkInches = (f) => Math.round((0.4 + (10 - f) * 0.36) * 4) / 4;
+  const depthPx = (f) => 5 + ((10 - f) / 9) * 58;
+  const widthPx = (f) => 37 + (10 - f) * 7;
 
   /* ---------- sound (made in the browser, no files) ---------- */
   let ctx = null; let noiseBuf = null;
@@ -255,15 +255,24 @@
     }
     /* A person lying down. Points along the body: x, how much weight presses there, how thick the body is. */
     const BODY = {
-      side: { head: [92, 0.2, 21], shoulder: [168, 0.8, 24], waist: [248, 0.45, 18], hip: [322, 1, 28], knee: [430, 0.4, 15], foot: [530, 0.15, 10] },
+      side: { head: [92, 0.2, 21], shoulder: [168, 0.8, 20], waist: [248, 0.45, 20], hip: [322, 1, 21], knee: [430, 0.4, 12], foot: [530, 0.15, 10] },
       back: { head: [92, 0.2, 19], shoulder: [168, 0.6, 17], waist: [248, 0.55, 15], hip: [322, 0.95, 18], knee: [430, 0.35, 12], foot: [530, 0.2, 9] },
     };
     function drawLie() {
       const F = curF(); const B = BODY[pose]; const soft = (10 - F) / 9;
-      const maxD = (7 + soft * 50) * (pose === 'side' ? 1.15 : 1);
-      const s = 0.7 + soft * 0.6;
-      const pts = ['shoulder', 'waist', 'hip', 'knee', 'foot'].map((k) => ({ x: B[k][0], d: depth * maxD * B[k][1], s: (k === 'hip' ? 46 : k === 'shoulder' ? 38 : 30) * s }));
-      const sfn = surfaceFn(pts);
+      const maxD = (5 + soft * 40) * (pose === 'side' ? 1.15 : 1);
+      // The mattress only dents where the body (or the pillow) rests on it: weight along the body,
+      // straight between the contact points, zero beyond the shoulders and feet.
+      const prof = [[50, 0], [58, 0.12], [130, 0.12], [138, 0], [146, 0],
+        ...['shoulder', 'waist', 'hip', 'knee', 'foot'].map((k) => [B[k][0], B[k][1]]), [B.foot[0] + 14, 0]];
+      const wAt = (px) => {
+        if (px <= prof[0][0] || px >= prof[prof.length - 1][0]) return 0;
+        for (let i = 1; i < prof.length; i++) {
+          if (px <= prof[i][0]) { const [x0, w0] = prof[i - 1]; const [x1, w1] = prof[i]; return w0 + ((w1 - w0) * (px - x0)) / (x1 - x0); }
+        }
+        return 0;
+      };
+      const sfn = (px) => depth * maxD * (wAt(px - 4) + wAt(px) + wAt(px + 4)) / 3;
       drawMattress(sfn);
       marker.style.display = 'none';
       const lift = drop * -70;
@@ -274,7 +283,7 @@
       const [level] = postureFor(F, pose);
       const colours = { good: '#2f7d5b', ok: '#e0a33d', poor: '#c4573e' };
       const pressure = pose === 'side' ? clamp((F - 5) / 5, 0, 1) : clamp((F - 7) / 3, 0, 1) * 0.6;
-      const kneeUp = pose === 'side' ? -8 : 0;
+      const kneeUp = 0;
       const line = (a, b, w, cls) => `<path class="${cls}" d="M${a[0]} ${a[1].toFixed(1)} L${b[0]} ${b[1].toFixed(1)}" stroke-width="${w}"/>`;
       const knee = [P.knee[0], P.knee[1] + kneeUp];
       const settled = drop < 0.05;
@@ -282,7 +291,7 @@
         <rect class="feel-pillow" x="52" y="${pillowY.toFixed(1)}" width="84" height="18" rx="9"/>
         <g opacity="${(1 - drop * 0.6).toFixed(2)}">
         ${line(P.hip, knee, pose === 'side' ? 26 : 22, 'feel-leg')}${line(knee, P.foot, pose === 'side' ? 20 : 18, 'feel-leg')}
-        <path class="feel-torso" d="M${P.shoulder[0]} ${P.shoulder[1].toFixed(1)} Q${P.waist[0]} ${(P.waist[1] - (pose === 'side' ? 6 : 0)).toFixed(1)} ${P.hip[0]} ${P.hip[1].toFixed(1)}" stroke-width="${pose === 'side' ? 40 : 32}"/>
+        <path class="feel-torso" d="M${P.shoulder[0]} ${P.shoulder[1].toFixed(1)} L${P.waist[0]} ${P.waist[1].toFixed(1)} L${P.hip[0]} ${P.hip[1].toFixed(1)}" stroke-width="${pose === 'side' ? 40 : 32}"/>
         ${pose === 'side' ? `<circle class="feel-hip" cx="${P.hip[0]}" cy="${P.hip[1].toFixed(1)}" r="23"/>` : ''}
         ${line([P.shoulder[0] + 6, P.shoulder[1] - (pose === 'side' ? 10 : 4)], [P.waist[0] + 30, P.waist[1] - (pose === 'side' ? 12 : 4)], 12, 'feel-arm')}
         <circle class="feel-head-c" cx="${P.head[0]}" cy="${headY.toFixed(1)}" r="19"/>
@@ -316,8 +325,8 @@
       const c = basePhoto(); if (!c) return;
       const cw = canvas.width; const ch = canvas.height; const F = curF();
       const dd = clamp(depth, -0.15, 1.1);
-      const R = cw * (0.12 + ((10 - F) / 9) * 0.16); const cx = (x / W) * cw; const cy = y * ch;
-      const sink = dd * R * (0.12 + ((10 - F) / 9) * 0.48);
+      const R = cw * (0.11 + ((10 - F) / 9) * 0.14); const cx = (x / W) * cw; const cy = y * ch;
+      const sink = dd * R * (0.1 + ((10 - F) / 9) * 0.4);
       if (Math.abs(dd) > 0.003 && photoData) {
         const x0 = Math.max(0, Math.floor(cx - R)); const y0 = Math.max(0, Math.floor(cy - R));
         const x1 = Math.min(cw, Math.ceil(cx + R)); const y1 = Math.min(ch, Math.ceil(cy + R));
