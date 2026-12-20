@@ -234,6 +234,13 @@ It opens Google's `<model-viewer>` (vendored in `assets/vendor/`, loaded only wh
 7. **Preview in 3D** shows exactly what customers will see before saving. A status line says *Ready* or
    what is missing.
 
+**Data for the current catalog.** Every product has AR settings already (measurements, top style,
+frame sizes, top bunk height for the bunk bed, and a material photo per finish). They live in
+`supabase/tools/ar_data.py`, which writes them into the catalog; `build_setup.py` seeds them into
+`setup.sql` and writes `update_ar.sql`, which fills them in on an existing database only where a product
+has none yet. The material photos are seamless stand-ins made by `supabase/tools/make_ar_textures.py`
+(`assets/img/ar/`). Replace them with real close-up photos in the admin when you have them.
+
 Files go to the `product-images` bucket under `<product>/3d/`. Settings are stored in `products.ar_model`
 (jsonb: `on, source, glb, usdz, sizeId, mattress, frame, tex, tileCm`; see the top of `assets/js/ar.js`).
 Products never touched in this section keep `null` and follow the defaults.

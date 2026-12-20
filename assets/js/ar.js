@@ -10,8 +10,9 @@
  *   source    'auto' (true-size model built here from the measurements) or 'upload'
  *   glb, usdz, sizeId          uploaded model files and the size they show
  *   mattress  { topStyle: 'tight'|'pillow'|'euro', topIn }
- *   frame     { addW, addL, deck, rail, solid, head, headT, foot }   all in inches
+ *   frame     { addW, addL, deck, rail, solid, head, headT, foot, upper }   all in inches (upper = top bunk)
  *   tex       { main, top, finishes: { <finish choice id>: url } }  close-up material photos
+ *             (full https:// links, or "assets/img/ar/…" for the stand-in photos that ship with the site)
  *   tileCm    how many centimetres of material one photo covers
  * Models are placed at real size ("fixed" scale) so customers see how much floor the size takes.
  */
@@ -32,7 +33,12 @@ window.CAM = window.CAM || {};
     storage: { label: 'Storage (drawers, sides to floor)', addW: 4, addL: 3, deck: 15, rail: 15, solid: true, head: 44, headT: 3, foot: 0 },
     metal: { label: 'Metal (slim rails and legs)', addW: 2, addL: 2, deck: 13, rail: 2, solid: false, head: 42, headT: 1, foot: 20 },
     adjustable: { label: 'Adjustable base (no headboard)', addW: 0, addL: 0, deck: 14, rail: 6, solid: false, head: 0, headT: 0, foot: 0 },
+    bunk: { label: 'Bunk bed (two levels)', addW: 3, addL: 3, deck: 8, rail: 5, solid: false, head: 0, headT: 0, foot: 0, upper: 58 },
   };
+  CAM.AR_FRAME_PRESETS.platform.upper = 0; CAM.AR_FRAME_PRESETS.upholstered.upper = 0; CAM.AR_FRAME_PRESETS.storage.upper = 0;
+  CAM.AR_FRAME_PRESETS.metal.upper = 0; CAM.AR_FRAME_PRESETS.adjustable.upper = 0;
+  /** Stand-in photos are stored as "assets/…" so they work on any copy of the site, including the admin. */
+  CAM.arUrl = (u) => (u && /^assets\//.test(u) ? ASSETS + u.slice(7) : u);
   CAM.arPresetFor = (style) => CAM.AR_FRAME_PRESETS[String(style || '').toLowerCase()] || CAM.AR_FRAME_PRESETS.platform;
 
   function num(v, d) { const n = parseFloat(v); return Number.isFinite(n) ? n : d; }
@@ -40,9 +46,9 @@ window.CAM = window.CAM || {};
   /** The product's AR settings with every default filled in. */
   CAM.arSettings = (p) => {
     const m = p.arModel || p.ar_model || {};
-    const legacyOn = !m.off && (!!m.glb || p.type === 'mattress' || (p.type === 'bed' && String(p.style || '').toLowerCase() !== 'bunk'));
+    const legacyOn = !m.off && (!!m.glb || p.type === 'mattress' || p.type === 'bed');
     const preset = CAM.arPresetFor(p.style);
-    const frame = {}; ['addW', 'addL', 'deck', 'rail', 'head', 'headT', 'foot'].forEach((k) => { frame[k] = num((m.frame || {})[k], preset[k]); });
+    const frame = {}; ['addW', 'addL', 'deck', 'rail', 'head', 'headT', 'foot', 'upper'].forEach((k) => { frame[k] = num((m.frame || {})[k], preset[k] || 0); });
     frame.solid = m.frame && typeof m.frame.solid === 'boolean' ? m.frame.solid : preset.solid;
     return {
       on: typeof m.on === 'boolean' ? m.on : legacyOn,
@@ -178,18 +184,32 @@ window.CAM = window.CAM || {};
     const rough = isMetal ? 0.45 : 0.8; const metal = isMetal ? 0.6 : 0;
     const deck = Math.max(1, f.deck) * IN; const rail = Math.min(deck, Math.max(0.5, f.solid ? f.deck : f.rail) * IN);
     const parts = [{ name: 'Frame', size: [fw, rail, fl], at: [0, deck - rail / 2, 0], color: col, rough, metal, tex: 'main' }];
-    if (!f.solid && deck - rail > 0.01) {
+    const upper = f.upper > 0 ? Math.max(f.upper * IN, deck + 0.6) : 0;
+    if (upper) { // bunk bed: corner posts, a second frame, guard rails and a ladder
+      const pw = 3.5 * IN; const top = upper + 14 * IN; const urail = Math.max(rail, 4 * IN);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => parts.push({ name: 'Post', size: [pw, top, pw], at: [sx * (fw / 2 - pw / 2), top / 2, sz * (fl / 2 - pw / 2)], color: col, rough, metal, tex: 'main' }));
+      parts.push({ name: 'Top bunk frame', size: [fw, urail, fl], at: [0, upper - urail / 2, 0], color: col, rough, metal, tex: 'main' });
+      const gh = 4 * IN; const gy = top - gh / 2 - 1 * IN; const gl = fl - 22 * IN;
+      parts.push({ name: 'Guard rail', size: [1.5 * IN, gh, gl], at: [fw / 2 - 0.75 * IN, gy, -fl / 2 + gl / 2], color: col, rough, metal, tex: 'main' });
+      parts.push({ name: 'Guard rail', size: [1.5 * IN, gh, fl], at: [-fw / 2 + 0.75 * IN, gy, 0], color: col, rough, metal, tex: 'main' });
+      [-1, 1].forEach((sz) => parts.push({ name: 'End rail', size: [fw, gh, 1.5 * IN], at: [0, gy, sz * (fl / 2 - 0.75 * IN)], color: col, rough, metal, tex: 'main' }));
+      const lx = fw / 2 + 0.9 * IN; const z1 = fl / 2 - 3 * IN; const z2 = z1 - 15 * IN;
+      [z1, z2].forEach((z) => parts.push({ name: 'Ladder', size: [1.5 * IN, top - 2 * IN, 2 * IN], at: [lx, (top - 2 * IN) / 2, z], color: col, rough, metal, tex: 'main' }));
+      for (let h = 12 * IN; h < upper; h += 11 * IN) parts.push({ name: 'Rung', size: [1.2 * IN, 1.2 * IN, 15 * IN], at: [lx, h, (z1 + z2) / 2], color: col, rough, metal, tex: 'main' });
+    } else if (!f.solid && deck - rail > 0.01) {
       const legH = deck - rail; const lw = (isMetal ? 1.5 : 2.5) * IN;
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => parts.push({ name: 'Leg', size: [lw, legH, lw], at: [sx * (fw / 2 - lw / 2), legH / 2, sz * (fl / 2 - lw / 2)], color: dark, rough, metal }));
     }
     const ht = Math.max(0.5, f.headT) * IN;
     if (f.head > 0) parts.push({ name: 'Headboard', size: [fw, f.head * IN, ht], at: [0, (f.head * IN) / 2, -fl / 2 - ht / 2], color: col, rough, metal, tex: 'main' });
     if (f.foot > 0) parts.push({ name: 'Footboard', size: [fw, f.foot * IN, ht], at: [0, (f.foot * IN) / 2, fl / 2 + ht / 2], color: col, rough, metal, tex: 'main' });
-    // A plain mattress and pillows for scale.
-    const mh = 10 * IN;
-    parts.push({ name: 'Mattress (for scale)', size: [W, mh, L], at: [0, deck + mh / 2, 0], color: '#f3f0e9', rough: 0.95 });
+    // A plain mattress and pillows for scale (on both levels of a bunk bed).
+    const mh = (upper ? 7 : 10) * IN;
     const two = W > 1.2; const pw = two ? W / 2 - 0.08 : W - 0.16; const pz = -L / 2 + 0.25;
-    (two ? [-1, 1] : [0]).forEach((sx) => parts.push({ name: 'Pillow', size: [pw, 0.12, 0.38], at: [sx * (W / 4), deck + mh + 0.06, pz], color: '#ffffff', rough: 1 }));
+    (upper ? [deck, upper] : [deck]).forEach((d) => {
+      parts.push({ name: 'Mattress (for scale)', size: [W, mh, L], at: [0, d + mh / 2, 0], color: '#f3f0e9', rough: 0.95 });
+      (two ? [-1, 1] : [0]).forEach((sx) => parts.push({ name: 'Pillow', size: [pw, 0.12, 0.38], at: [sx * (W / 4), d + mh + 0.06, pz], color: '#ffffff', rough: 1 }));
+    });
     return parts;
   }
 
@@ -199,7 +219,7 @@ window.CAM = window.CAM || {};
     if (!url) return Promise.resolve(null);
     if (!texCache.has(url)) {
       texCache.set(url, (async () => {
-        const res = await fetch(url, { mode: 'cors' });
+        const res = await fetch(CAM.arUrl(url), { mode: 'cors' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const bmp = await createImageBitmap(await res.blob());
         const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));

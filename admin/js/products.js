@@ -329,7 +329,7 @@
     };
     const num = (label, path, val, attrs = 'min="0" step="0.5"', hint = '') => `<div class="a-field"><label>${label}</label><input type="number" ${attrs} data-ar="${path}" value="${val ?? ''}">${hint ? `<small>${hint}</small>` : ''}</div>`;
     const fileRow = (label, path, url, accept, hint = '') => `<div class="a-field span-2"><label>${label}</label>
-      <div class="a-ar-file">${url ? (/\.(glb|usdz)$/i.test(url) ? '' : `<img src="${A.esc(url)}" alt="">`) + `<a href="${A.esc(url)}" target="_blank" rel="noopener">${A.esc(decodeURIComponent(url.split('/').pop()).replace(/^\d+-/, ''))}</a><button type="button" class="icon-x" data-ar-rm="${path}" title="Remove">×</button>` : '<span class="muted small">None</span>'}
+      <div class="a-ar-file">${url ? (/\.(glb|usdz)$/i.test(url) ? '' : `<img src="${A.esc(CAM.arUrl(url))}" alt="">`) + `<a href="${A.esc(CAM.arUrl(url))}" target="_blank" rel="noopener">${A.esc(decodeURIComponent(url.split('/').pop()).replace(/^\d+-/, ''))}</a><button type="button" class="icon-x" data-ar-rm="${path}" title="Remove">×</button>` : '<span class="muted small">None</span>'}
       <label class="btn btn-ghost btn-sm">${url ? 'Replace' : 'Upload'}<input type="file" accept="${accept}" hidden data-ar-up="${path}"></label></div>${hint ? `<small>${hint}</small>` : ''}</div>`;
 
     function drawAR() {
@@ -363,6 +363,7 @@
             ${num('Headboard height (from floor)', 'frame.head', ar.frame.head, undefined, '0 for none.')}
             ${num('Headboard thickness', 'frame.headT', ar.frame.headT)}
             ${num('Footboard height (from floor)', 'frame.foot', ar.frame.foot, undefined, '0 for none.')}
+            ${num('Top bunk height (from floor)', 'frame.upper', ar.frame.upper, undefined, 'Bunk beds only. 0 for a normal bed.')}
             <label class="a-check"><input type="checkbox" data-ar="frame.solid" ${ar.frame.solid ? 'checked' : ''}> Sides go down to the floor<small>Storage and upholstered beds. No legs.</small></label>
           </div>`;
         }
@@ -396,7 +397,7 @@
       box.querySelector('#ar-on').addEventListener('change', (e) => { ar.on = e.target.checked; arTouched = true; if (ar.on && form.type.value === 'bedding') ar.source = 'upload'; drawAR(); });
       box.querySelectorAll('[name="ar_src_pick"]').forEach((r) => r.addEventListener('change', () => { ar.source = r.value; arTouched = true; drawAR(); }));
       const preset = box.querySelector('#ar-preset');
-      if (preset) preset.addEventListener('change', () => { const v = CAM.AR_FRAME_PRESETS[preset.value]; if (!v) return; ['addW', 'addL', 'deck', 'rail', 'head', 'headT', 'foot', 'solid'].forEach((k) => { ar.frame[k] = v[k]; }); arTouched = true; drawAR(); });
+      if (preset) preset.addEventListener('change', () => { const v = CAM.AR_FRAME_PRESETS[preset.value]; if (!v) return; ['addW', 'addL', 'deck', 'rail', 'head', 'headT', 'foot', 'upper', 'solid'].forEach((k) => { ar.frame[k] = v[k] || (k === 'solid' ? false : 0); }); arTouched = true; drawAR(); });
       box.querySelectorAll('[data-ar]').forEach((el) => el.addEventListener('change', () => {
         const keys = el.dataset.ar.split('.'); const last = keys.pop(); const obj = keys.reduce((o, k) => o[k], ar);
         obj[last] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? 0 : +el.value) : el.value;
@@ -447,7 +448,7 @@
       else if (t === 'bedding' && ar.source === 'auto') ar.source = 'upload';
       drawAR();
     });
-    form.elements.style.addEventListener('change', () => { if (!p.ar_model || !p.ar_model.frame) { const v = CAM.arPresetFor(form.elements.style.value); Object.assign(ar.frame, { addW: v.addW, addL: v.addL, deck: v.deck, rail: v.rail, head: v.head, headT: v.headT, foot: v.foot, solid: v.solid }); } drawAR(); });
+    form.elements.style.addEventListener('change', () => { if (!p.ar_model || !p.ar_model.frame) { const v = CAM.arPresetFor(form.elements.style.value); Object.assign(ar.frame, { addW: v.addW, addL: v.addL, deck: v.deck, rail: v.rail, head: v.head, headT: v.headT, foot: v.foot, upper: v.upper || 0, solid: v.solid }); } drawAR(); });
     form.height.addEventListener('change', drawAR);
     view.querySelectorAll('.a-variants [data-k="on"]').forEach((cb) => cb.addEventListener('change', drawAR));
     $('#opts').addEventListener('change', A.debounce(drawAR, 300));

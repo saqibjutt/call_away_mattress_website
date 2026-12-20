@@ -1,11 +1,10 @@
 -- Call Away Mattress & Furniture: "View in your room" (3D and augmented reality).
 -- Run this once in the Supabase SQL editor. Safe to run again.
 --
--- Adds a 3D model setting to every product and sends it to the website.
--- Mattresses and beds already get an automatic true-size AR preview on the
--- product page without this. After running it, Admin > Products > (product) >
--- "3D & AR" lets you upload a real 3D model (.glb, plus .usdz for iPhone) or
--- switch the preview off for a product.
+-- 1. Adds the 3D/AR settings column to products and sends it to the website.
+-- 2. Fills in measurements and material photos for the catalog products, only where a
+--    product has no AR settings yet, so changes made in the admin are never overwritten.
+-- Then edit any product in Admin > Products > "View in your room (3D & AR)".
 
 alter table public.products add column if not exists ar_model jsonb;
 comment on column public.products.ar_model is 'View in your room (3D/AR): on, source, glb, usdz, sizeId, mattress, frame, tex, tileCm (see assets/js/ar.js); null = automatic';
@@ -73,6 +72,26 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 grant execute on function public.get_storefront() to anon, authenticated;
+
+-- AR settings for the catalog products (generated from assets/js/data/catalog.json by build_setup.py).
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "euro", "topIn": 3}, "tex": {"main": "assets/img/ar/knit-grey.jpg", "top": "assets/img/ar/quilt-wave.jpg"}, "tileCm": 40}'::jsonb where id = 'cloud-nine-hybrid' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "tight", "topIn": 2.5}, "tex": {"main": "assets/img/ar/knit-white.jpg", "top": "assets/img/ar/quilt-square.jpg"}, "tileCm": 40}'::jsonb where id = 'northern-rest-memory' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "tight", "topIn": 2}, "tex": {"main": "assets/img/ar/organic-cotton.jpg", "top": "assets/img/ar/quilt-square.jpg"}, "tileCm": 40}'::jsonb where id = 'maple-latex-natural' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "tight", "topIn": 2}, "tex": {"main": "assets/img/ar/knit-white.jpg", "top": "assets/img/ar/quilt-diamond.jpg"}, "tileCm": 40}'::jsonb where id = 'true-north-firm' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "pillow", "topIn": 4}, "tex": {"main": "assets/img/ar/knit-white.jpg", "top": "assets/img/ar/quilt-pillow.jpg"}, "tileCm": 40}'::jsonb where id = 'aurora-pillow-top' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "tight", "topIn": 2.5}, "tex": {"main": "assets/img/ar/knit-grey.jpg", "top": "assets/img/ar/quilt-wave.jpg"}, "tileCm": 40}'::jsonb where id = 'frost-cool-gel' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "tight", "topIn": 1.5}, "tex": {"main": "assets/img/ar/knit-white.jpg", "top": "assets/img/ar/quilt-square.jpg"}, "tileCm": 40}'::jsonb where id = 'little-dreamer-kids' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "euro", "topIn": 3}, "tex": {"main": "assets/img/ar/knit-grey.jpg", "top": "assets/img/ar/quilt-diamond.jpg"}, "tileCm": 40}'::jsonb where id = 'harbour-hybrid-plus' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "tight", "topIn": 1.5}, "tex": {"main": "assets/img/ar/knit-white.jpg", "top": "assets/img/ar/quilt-square.jpg"}, "tileCm": 40}'::jsonb where id = 'essential-foam' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "mattress": {"topStyle": "euro", "topIn": 3.5}, "tex": {"main": "assets/img/ar/knit-white.jpg", "top": "assets/img/ar/quilt-pillow.jpg"}, "tileCm": 40}'::jsonb where id = 'lakeview-euro-top' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 4, "addL": 3, "deck": 10, "rail": 5, "solid": false, "head": 40, "headT": 2, "foot": 0, "upper": 0}, "tex": {"finishes": {"natural-oak": "assets/img/ar/oak.jpg", "walnut": "assets/img/ar/walnut.jpg", "white": "assets/img/ar/white-wood.jpg"}}, "tileCm": 60}'::jsonb where id = 'oakridge-platform' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 6, "addL": 4, "deck": 12, "rail": 12, "solid": true, "head": 52, "headT": 5, "foot": 0, "upper": 0}, "tex": {"finishes": {"oatmeal-linen": "assets/img/ar/oatmeal-linen.jpg", "slate-grey": "assets/img/ar/slate-grey-linen.jpg", "navy-velvet": "assets/img/ar/navy-velvet.jpg", "sage-velvet": "assets/img/ar/sage-velvet.jpg"}}, "tileCm": 25}'::jsonb where id = 'haven-upholstered' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 4, "addL": 3, "deck": 16, "rail": 16, "solid": true, "head": 46, "headT": 3, "foot": 0, "upper": 0}, "tex": {"finishes": {"white": "assets/img/ar/white-wood.jpg", "walnut": "assets/img/ar/walnut.jpg", "charcoal": "assets/img/ar/charcoal-wood.jpg"}}, "tileCm": 60}'::jsonb where id = 'stowaway-storage' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 2, "addL": 2, "deck": 14, "rail": 2, "solid": false, "head": 42, "headT": 1, "foot": 22, "upper": 0}, "tex": {"finishes": {"matte-black": "assets/img/ar/matte-black-metal.jpg", "brushed-brass": "assets/img/ar/brushed-brass.jpg", "white": "assets/img/ar/white-metal.jpg"}}, "tileCm": 40}'::jsonb where id = 'metro-metal' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 0, "addL": 0, "deck": 15, "rail": 7, "solid": false, "head": 0, "headT": 0, "foot": 0, "upper": 0}, "tex": {"finishes": {"charcoal": "assets/img/ar/charcoal-fabric.jpg", "oatmeal-linen": "assets/img/ar/oatmeal-linen.jpg"}}, "tileCm": 25}'::jsonb where id = 'glide-adjustable' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 3, "addL": 3, "deck": 8, "rail": 5, "solid": false, "head": 0, "headT": 0, "foot": 0, "upper": 58}, "tex": {"finishes": {"natural-oak": "assets/img/ar/oak.jpg", "walnut": "assets/img/ar/walnut.jpg", "white": "assets/img/ar/white-wood.jpg"}}, "tileCm": 60}'::jsonb where id = 'pine-bunk' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 4, "addL": 2, "deck": 7, "rail": 4, "solid": false, "head": 30, "headT": 1.5, "foot": 0, "upper": 0}, "tex": {"finishes": {"natural-oak": "assets/img/ar/oak.jpg", "walnut": "assets/img/ar/walnut.jpg", "white": "assets/img/ar/white-wood.jpg"}}, "tileCm": 60}'::jsonb where id = 'nordic-low' and ar_model is null;
+update public.products set ar_model = '{"on": true, "source": "auto", "frame": {"addW": 8, "addL": 5, "deck": 13, "rail": 13, "solid": true, "head": 58, "headT": 6, "foot": 0, "upper": 0}, "tex": {"finishes": {"navy-velvet": "assets/img/ar/navy-velvet.jpg", "sage-velvet": "assets/img/ar/sage-velvet.jpg", "slate-grey": "assets/img/ar/slate-grey-linen.jpg", "oatmeal-linen": "assets/img/ar/oatmeal-linen.jpg"}}, "tileCm": 25}'::jsonb where id = 'regent-wingback' and ar_model is null;
 
 -- Ask the API to pick up the change straight away.
 notify pgrst, 'reload schema';

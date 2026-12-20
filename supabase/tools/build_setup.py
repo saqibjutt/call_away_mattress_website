@@ -98,13 +98,14 @@ for i, p in enumerate(catalog['products']):
         q(p.get('style')), q(p.get('height')), arr(p.get('features', [])), j(p.get('specs', {})),
         q(p.get('rating', 0)), q(p.get('reviewCount', 0)), q(p.get('badge')), j(p['colors']), j(p.get('options', [])),
         q(p.get('warrantyYears')), arr(p.get('images', [])), q(p['id'] in FEATURED), str((i + 1) * 10),
+        j(p['arModel']) if p.get('arModel') else 'null',
     ]) + ')')
     for sid in p['sizes']:
         stock = OPENING_STOCK.get(sid, 4) if p.get('inStock', True) else 0
         sku = p['id'].upper() + '-' + SIZE_CODES.get(sid, sid.upper())
         vrow.append(f"({q(p['id'])}, {q(sid)}, {q(sku)}, {p['prices'][sid]}, {q(p.get('compareAt', {}).get(sid))}, {stock})")
 out.append('insert into public.products (id, type, name, tagline, description, category_id, firmness, firmness_label, firmness_group,\n'
-           '  materials, style, height, features, specs, rating, review_count, badge, colors, options, warranty_years, images, featured, sort_order) values\n  '
+           '  materials, style, height, features, specs, rating, review_count, badge, colors, options, warranty_years, images, featured, sort_order, ar_model) values\n  '
            + ',\n  '.join(prow) + '\non conflict (id) do nothing;\n')
 out.append('insert into public.product_variants (product_id, size_id, sku, price, compare_at, stock_qty) values\n  '
            + ',\n  '.join(vrow) + '\non conflict (product_id, size_id) do nothing;\n')
@@ -229,3 +230,33 @@ update public.site_settings
     '-- Call Away Mattress & Furniture: Staff accounts update (add and manage staff logins from the admin).\n'
     '-- Run this once in the Supabase SQL editor. Safe to run again.\n\n' + staff)
 print('wrote supabase/setup.sql', len('\n'.join(out)), 'bytes')
+
+# View in your room (3D/AR): column, storefront function and the AR settings for the catalog products.
+fn_start = sales.index('-- Storefront catalog with sale prices')
+fn = sales[fn_start:sales.index('$$;', fn_start) + 3]
+ar_rows = '\n'.join(
+    f"update public.products set ar_model = {j(p['arModel'])} where id = {q(p['id'])} and ar_model is null;"
+    for p in catalog['products'] if p.get('arModel'))
+(ROOT / 'supabase/update_ar.sql').write_text(f"""-- Call Away Mattress & Furniture: "View in your room" (3D and augmented reality).
+-- Run this once in the Supabase SQL editor. Safe to run again.
+--
+-- 1. Adds the 3D/AR settings column to products and sends it to the website.
+-- 2. Fills in measurements and material photos for the catalog products, only where a
+--    product has no AR settings yet, so changes made in the admin are never overwritten.
+-- Then edit any product in Admin > Products > "View in your room (3D & AR)".
+
+alter table public.products add column if not exists ar_model jsonb;
+comment on column public.products.ar_model is 'View in your room (3D/AR): on, source, glb, usdz, sizeId, mattress, frame, tex, tileCm (see assets/js/ar.js); null = automatic';
+
+{fn}
+
+grant execute on function public.get_storefront() to anon, authenticated;
+
+-- AR settings for the catalog products (generated from assets/js/data/catalog.json by build_setup.py).
+{ar_rows}
+
+-- Ask the API to pick up the change straight away.
+notify pgrst, 'reload schema';
+""")
+print('wrote supabase/update_ar.sql')
+
