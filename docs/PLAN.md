@@ -15,6 +15,7 @@ is secured, and the path to Laravel + MySQL later.
 | 3 | Order tracking, product reviews, delivery scheduling, sales reports | Done (run `supabase/update_phase3.sql` if you ran setup before) |
 | 3a | Payment settings: test / production mode, checkout methods, provider keys, simulated test payments | Done |
 | 3c | Sales and offers: percent or dollars off chosen products, categories or everything, by size, with start/end dates and a badge | Done |
+| 3d | View in your room: 3D viewer and AR on the product page (iPhone Quick Look, Android WebXR / Scene Viewer), automatic true-size models for mattresses and beds, 3D model upload per product | Done (run `supabase/update_ar.sql` for uploads) |
 | 3b | Real online payments and order emails | Needs your Stripe/Moneris and email accounts (section 8) |
 | 4 | Move to Laravel + MySQL on our own hosting | Later (section 8) |
 
@@ -200,3 +201,39 @@ The site was built so this is a backend swap, not a rewrite.
 4. Export data from Supabase (Table editor → CSV, or `pg_dump --data-only`), import with a Laravel command; verify counts and totals.
 5. Point the admin (or Filament) at Laravel; train staff on staging.
 6. Cut over: freeze admin for a short window, final data sync, switch DNS, keep Supabase read-only for 30 days as a fallback.
+
+## 10. View in your room (3D and AR)
+
+**Customers.** The product page shows **View in your room** on phones and **View in 3D** on computers.
+It opens Google's `<model-viewer>` (vendored in `assets/vendor/`, loaded only when pressed):
+
+* **iPhone / iPad:** Safari opens AR Quick Look. **Android:** Chrome uses WebXR (needs Google Play
+  Services for AR, on most phones from the last few years); uploaded models can also use Scene Viewer.
+  Other browsers get the 3D model only.
+* The model is locked to real size in AR (`ar-scale="fixed"`), so a King can't be shrunk to fit.
+* Size buttons switch the model between Twin and Cal King and keep the page's size in step.
+* **Measurements** labels show overall width, length and height in inches and cm (can be hidden).
+* **Computers** also show a QR code. Scanning it opens the same product, size and 3D view on the phone
+  (`product.html?id=…&size=…&ar=1`).
+
+**Admin: Products > (product) > View in your room (3D & AR).**
+
+1. **Allow customers to see this product in their room with their phone camera (AR).** On by default for
+   mattresses and beds, off for bedding. Untick to hide the button for one product.
+2. **Model:** *Automatic true-size model* (nothing to buy or make) or *My own 3D model*.
+3. **Automatic, mattress:** height (from Details), top style (tight, pillow top, Euro top) and top layer
+   thickness.
+4. **Automatic, bed:** a *Fill from a typical frame* picker (platform, upholstered, storage, metal,
+   adjustable) and every measurement in inches: frame extra width and length, mattress height from the
+   floor, side rail depth, headboard height and thickness, footboard height, sides to the floor (no legs).
+5. **Material photos (optional):** close-up photos repeated over the model. Mattresses: side fabric and
+   top fabric. Beds: one photo per finish (each swatch in Options) plus a fallback. *One photo covers (cm)*
+   sets the real size of the photo. Photos are shrunk to 1024 px in the customer's browser.
+6. **My own 3D model:** `.glb` (works everywhere; iPhones convert it), optional `.usdz` for the best iPhone
+   result, and which size it shows. Build at real size in metres, standing on the floor, ideally under 10 MB.
+7. **Preview in 3D** shows exactly what customers will see before saving. A status line says *Ready* or
+   what is missing.
+
+Files go to the `product-images` bucket under `<product>/3d/`. Settings are stored in `products.ar_model`
+(jsonb: `on, source, glb, usdz, sizeId, mattress, frame, tex, tileCm`; see the top of `assets/js/ar.js`).
+Products never touched in this section keep `null` and follow the defaults.

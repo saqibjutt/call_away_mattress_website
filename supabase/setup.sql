@@ -100,6 +100,7 @@ create table if not exists public.products (
   options          jsonb not null default '[]'::jsonb,  -- [{id,label,type,choices:[{id,label,price,swatch?}]}]
   warranty_years   int,
   images           text[] not null default '{}',
+  ar_model         jsonb,                               -- View in your room (3D/AR) settings, see assets/js/ar.js; null = automatic
   allow_backorder  boolean not null default false,
   featured         boolean not null default false,
   active           boolean not null default true,
@@ -1480,6 +1481,9 @@ begin
   return query select v.id, greatest(0, v.price + v_add)::numeric, prod.name, v.slabel::text, v.sku::text, v_txt, v.stock_qty, prod.allow_backorder;
 end $$;
 
+-- 3D/AR model per product (also in schema.sql); here so this file works on older databases.
+alter table public.products add column if not exists ar_model jsonb;
+
 -- Storefront catalog with sale prices (the regular price is shown struck through).
 create or replace function public.get_storefront() returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -1518,7 +1522,8 @@ language sql stable security definer set search_path = public as $$
           'compareAt', coalesce(v.compare_at, '{}'::jsonb), 'soldOut', coalesce(v.sold_out, '[]'::jsonb),
           'options', p.options,
           'inStock', p.allow_backorder or coalesce(v.in_stock, false),
-          'warrantyYears', p.warranty_years, 'images', to_jsonb(p.images), 'featured', p.featured
+          'warrantyYears', p.warranty_years, 'images', to_jsonb(p.images), 'featured', p.featured,
+          'arModel', p.ar_model
         ) as j
         from products p
         left join categories c on c.id = p.category_id
