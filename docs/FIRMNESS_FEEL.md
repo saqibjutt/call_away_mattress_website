@@ -4,20 +4,28 @@ Shoppers can "feel" a mattress on the product page before they buy it.
 
 ## What the shopper sees
 
-On every mattress page, inside the Firmness box:
+On every mattress page there is a **Feel the firmness** button on the product pictures, and a
+**Press to feel it** button in the Firmness box. Both open the test over the pictures (× closes it).
+A link with `&feel` on the end (for example `product.html?id=cloud-nine-hybrid&feel`) opens it straight away.
 
-1. **Press and hold** the cut-away picture of the mattress (mouse, finger or Space/Enter key).
-2. The top sinks where they press. Softer mattresses sink deeper and wider (hug), firmer ones barely move.
-   Holding longer presses harder. A bar shows the pressure.
-3. **How it moves** depends on the materials:
-   - Memory or gel foam: sinks in slowly, rises back slowly.
-   - Latex: gives quickly, springs back fast with a small bounce.
-   - Coils, innerspring, hybrid: springy, bounces back when released (coils are drawn and squash).
-4. **Sound** (made in the browser, no audio files): a deep, long, muffled "whumpf" for soft, a short tight "thock" for firm,
-   a small spring "boing" for coils on release, a soft exhale for foam. A speaker button turns sound off (remembered).
-5. **Vibration** on Android phones: a longer buzz for soft, a short tap for firm.
-6. Words under it: label, x/10, roughly how far a hand sinks in inches, the feel, and which sleepers it suits.
-7. **Compare** buttons (Soft 3/10, This one, Firm 9/10) let the shopper feel the difference.
+Three views:
+
+1. **Photo** (when the product has an uploaded photo): press and hold the real photo and it dents
+   where the finger is. Softer mattresses dent deeper and wider.
+2. **Inside**: a cut-away of the layers. The top sinks, coils squash. Holding longer presses harder.
+3. **Lie down**: a person lies down on the mattress, on their side or back, and sinks in. A dotted
+   spine line shows green (straight), amber (okay) or red (not ideal), and red patches show pressure
+   on shoulders and hips when it is too firm for that position.
+
+How it moves depends on the materials: memory or gel foam sinks in and comes back slowly, latex springs
+back fast, coils and hybrids bounce.
+
+**Sound** is made in the browser (no audio files): a deep, long, muffled "whumpf" for soft, a short tight
+"thock" for firm, a small spring "boing" for coils, a soft exhale for foam. A speaker button turns it off
+(remembered). **Vibration** on Android phones: a longer buzz for soft, a short tap for firm.
+
+Under the picture: label, x/10, roughly how far a hand sinks, the feel, who it suits, and **Compare**
+buttons (Soft 3/10, This one, Firm 9/10).
 
 ## What the admin enters
 
