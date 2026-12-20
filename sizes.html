@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/img/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261221q">
+<title>Canadian Mattress Size Guide | Call Away Mattress &amp; Furniture</title>
+<meta name="description" content="Canadian mattress sizes and dimensions: Twin, Twin XL, Double, Queen, King and California King, in inches and centimetres.">
+</head>
+<body data-page="sizes">
+<main class="container">
+  <div class="page-head"><div class="crumbs"><a href="index.html">Home</a> / Size guide</div>
+    <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">Mattress size guide</h1>
+    <p class="muted" style="max-width:640px">Standard mattress sizes sold in Canada. Measure your room and leave at least 60 cm (24 in) of walking space around the bed.</p></div>
+  <div class="card" style="padding:1.5rem;margin-bottom:2rem"><div class="size-visual" id="size-visual"></div></div>
+  <table class="spec" id="size-table"><thead><tr><th>Size</th><th>Inches (W × L)</th><th>Centimetres</th><th>Best for</th><th>Minimum room</th><th></th></tr></thead><tbody></tbody></table>
+  <section>
+    <div class="grid grid-3">
+      <div class="card" style="padding:1.5rem"><h3>Double vs. Full</h3><p class="muted">In Canada, "Double" and "Full" are the same size: 54 × 75 in. We list it as Double / Full.</p></div>
+      <div class="card" style="padding:1.5rem"><h3>Split King</h3><p class="muted">Two Twin XL mattresses side by side make a King. Great on an adjustable base so each side moves on its own.</p></div>
+      <div class="card" style="padding:1.5rem"><h3>California King</h3><p class="muted">Narrower but 4 in longer than a King. Ideal for sleepers over 6 ft. Check that your sheets say "Cal King".</p></div>
+    </div>
+  </section>
+</main>
+<script src="assets/js/data/catalog.js?v=20261215a"></script>
+<script src="assets/js/config.js?v=20261215a"></script>
+<script src="assets/js/options.js?v=20261221q"></script>
+<script src="assets/js/api.js?v=20261221q"></script>
+<script src="assets/js/cart.js?v=20261221q"></script>
+<script src="assets/js/art.js?v=20261215a"></script>
+<script src="assets/js/layout.js?v=20261215a"></script>
+<script src="assets/js/motion.js?v=20261215a"></script>
+<script>
+(async function () {
+  const meta = await CAM.api.getCatalogMeta();
+  const room = { twin: '7 × 10 ft', 'twin-xl': '7 × 10 ft', double: '10 × 10 ft', queen: '10 × 10 ft', king: '12 × 12 ft', 'cal-king': '12 × 12 ft' };
+  document.getElementById('size-visual').innerHTML = meta.sizes.map((s) => `<div class="size-box"><div class="shape" style="width:${s.inches[0] * 1.5}px;height:${s.inches[1] * 1.5}px"></div><b>${s.label}</b><span class="muted">${s.inches[0]} × ${s.inches[1]} in</span></div>`).join('');
+  document.querySelector('#size-table tbody').innerHTML = meta.sizes.map((s) => `<tr><td><b>${s.label}</b></td><td>${s.inches[0]} × ${s.inches[1]}</td><td>${s.cm[0]} × ${s.cm[1]}</td><td>${s.note}</td><td>${room[s.id]}</td><td><a href="shop.html?size=${s.id}">Shop ${s.label}</a></td></tr>`).join('');
+  CAM.reveal();
+})();
+</script>
+</body>
+</html>
